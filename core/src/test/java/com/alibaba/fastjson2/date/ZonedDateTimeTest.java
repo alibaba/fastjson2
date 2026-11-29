@@ -5,7 +5,12 @@ import com.alibaba.fastjson2.JSONWriter;
 import com.alibaba.fastjson2.annotation.JSONField;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -71,6 +76,21 @@ public class ZonedDateTimeTest {
         String s = "\"2022-04-24T12:29:11.729+03:00[Europe/Moscow]\"";
         ZonedDateTime zonedDateTime2 = JSON.parseObject(s, ZonedDateTime.class);
         assertEquals(s, '"' + zonedDateTime2.toString() + '"');
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "2024-10-27T02:30:00+01:00[Europe/Paris], Europe/Paris, 2024-10-27T01:30:00Z",
+            "2024-10-27T01:30:00Z[Europe/London], Europe/London, 2024-10-27T01:30:00Z",
+            "2024-11-03T01:30:00-05:00[America/New_York], America/New_York, 2024-11-03T06:30:00Z"
+    })
+    public void testExplicitOffsetWithRegion(String value, String region, String instant) {
+        String json = '"' + value + '"';
+        ZonedDateTime expected = Instant.parse(instant).atZone(ZoneId.of(region));
+
+        assertEquals(expected, JSON.parseObject(json, ZonedDateTime.class));
+        assertEquals(expected, JSON.parseObject(json.toCharArray(), ZonedDateTime.class));
+        assertEquals(expected, JSON.parseObject(json.getBytes(StandardCharsets.UTF_8), ZonedDateTime.class));
     }
 
     public static class Student2 {
