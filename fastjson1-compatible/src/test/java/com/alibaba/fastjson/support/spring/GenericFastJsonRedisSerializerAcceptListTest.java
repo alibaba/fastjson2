@@ -29,9 +29,9 @@ public class GenericFastJsonRedisSerializerAcceptListTest {
         GenericFastJsonRedisSerializer serializer = new GenericFastJsonRedisSerializer(ACCEPT_NAMES);
         Bean bean = new Bean();
         bean.id = 1;
-        bean.items = java.util.Arrays.asList(1L, "a");
+        bean.items = java.util.Arrays.asList(1, "a");
         bean.attrs = new HashMap<>();
-        bean.attrs.put("k", 2L);
+        bean.attrs.put("k", 2);
         bean.labels = new HashMap<>();
         bean.labels.put("p", "q");
         Map<String, Object> root = new HashMap<>();

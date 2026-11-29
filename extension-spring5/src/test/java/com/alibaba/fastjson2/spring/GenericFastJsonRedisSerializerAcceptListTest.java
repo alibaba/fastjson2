@@ -45,9 +45,11 @@ public class GenericFastJsonRedisSerializerAcceptListTest {
             GenericFastJsonRedisSerializer serializer = new GenericFastJsonRedisSerializer(ACCEPT_NAMES, jsonb);
             Bean bean = new Bean();
             bean.id = 1;
-            bean.items = java.util.Arrays.asList(1L, "a");
+            // int, not long: Issue283 registers a global Long writer that renders longs as strings,
+            // so a long here would round-trip to a String depending on test order
+            bean.items = java.util.Arrays.asList(1, "a");
             bean.attrs = new HashMap<>();
-            bean.attrs.put("k", 2L);
+            bean.attrs.put("k", 2);
             bean.labels = new HashMap<>();
             bean.labels.put("p", "q");
             Map<String, Object> root = new HashMap<>();
