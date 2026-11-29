@@ -411,6 +411,14 @@ final class JSONBDump {
                 jsonWriter.writeLocalDate(localDate);
                 break;
             }
+            case BC_TIMESTAMP_WITH_TIMEZONE: {
+                int start = offset - 1;
+                try (JSONReader reader = JSONReader.ofJSONB(bytes, start, bytes.length - start, symbolTable)) {
+                    jsonWriter.writeZonedDateTime(reader.readZonedDateTime());
+                    offset = reader.getOffset();
+                }
+                break;
+            }
             case BC_TIMESTAMP:
                 long epochSeconds = readInt64Value();
                 int nano = readInt32Value();
