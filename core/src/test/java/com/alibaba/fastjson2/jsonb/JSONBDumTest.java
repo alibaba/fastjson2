@@ -12,6 +12,9 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,6 +24,24 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @Tag("jsonb")
 public class JSONBDumTest {
+    @Test
+    public void testZonedDateTime() {
+        ZonedDateTime value = ZonedDateTime.of(2024, 1, 15, 12, 30, 45, 123456789, ZoneId.of("Europe/Paris"));
+        byte[] bytes = JSONB.toBytes(value);
+
+        assertEquals(JSON.toJSONString(value), JSONB.toJSONString(bytes));
+        assertEquals(JSON.toJSONString(value), JSONB.toJSONString(bytes, true));
+    }
+
+    @Test
+    public void testZonedDateTimeInArray() {
+        ZonedDateTime value = ZonedDateTime.of(2024, 1, 15, 12, 30, 45, 0, ZoneOffset.ofHours(5));
+        Object[] array = {value, 42};
+        byte[] bytes = JSONB.toBytes(array);
+
+        assertEquals(JSON.parseArray(JSON.toJSONString(array)), JSON.parseArray(JSONB.toJSONString(bytes)));
+    }
+
     @Test
     public void test_0() throws Exception {
         Int1 vo = new Int1();
