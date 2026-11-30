@@ -566,6 +566,13 @@ public abstract class FieldReader<T>
         Object typedFieldValue;
         if (fieldValue == null || fieldType == fieldValue.getClass() || fieldType == Object.class) {
             typedFieldValue = fieldValue;
+        } else if (fieldValue instanceof Collection
+                && ((Collection<?>) fieldValue).isEmpty()
+                && "com.alibaba.fastjson.JSONArray".equals(fieldValue.getClass().getName())
+                && provider.getObjectReader(fieldType) instanceof ObjectReaderBean
+        ) {
+            // fastjson 1.x leaves a bean field null when the value is an empty array
+            typedFieldValue = null;
         } else {
             if (fieldValue instanceof JSONObject) {
                 JSONReader.Feature[] toFeatures = (features & JSONReader.Feature.SupportSmartMatch.mask) != 0
