@@ -112,6 +112,18 @@ public class ObjectWriterProvider
             case "lambda":
                 creator = ObjectWriterCreator.INSTANCE;
                 break;
+            case "dispatch":
+                try {
+                    if (!JDKUtils.ANDROID && !JDKUtils.GRAAL) {
+                        creator = ObjectWriterCreatorAsmDispatch.getInstance();
+                    }
+                } catch (Throwable ignored) {
+                    // ignored
+                }
+                if (creator == null) {
+                    creator = ObjectWriterCreator.INSTANCE;
+                }
+                break;
             case "asm":
             default:
                 try {

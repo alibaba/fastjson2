@@ -666,6 +666,18 @@ public class ObjectReaderProvider
             case "lambda":
                 creator = ObjectReaderCreator.INSTANCE;
                 break;
+            case "dispatch":
+                try {
+                    if (!JDKUtils.ANDROID && !JDKUtils.GRAAL) {
+                        creator = ObjectReaderCreatorAsmDispatch.getInstance();
+                    }
+                } catch (Throwable ignored) {
+                    // ignored
+                }
+                if (creator == null) {
+                    creator = ObjectReaderCreator.INSTANCE;
+                }
+                break;
             case "asm":
             default:
                 try {
