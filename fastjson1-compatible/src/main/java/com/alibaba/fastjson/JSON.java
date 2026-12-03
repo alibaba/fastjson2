@@ -1232,6 +1232,7 @@ public abstract class JSON
 
         ObjectWriterProvider provider = config.getProvider();
         provider.setCompatibleWithFieldName(TypeUtils.compatibleWithFieldName);
+        provider.setDisableListReferenceDetect(true);
 
         JSONWriter.Context context = new JSONWriter.Context(provider);
 
