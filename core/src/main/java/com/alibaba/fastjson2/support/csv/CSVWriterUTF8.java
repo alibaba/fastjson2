@@ -134,9 +134,10 @@ final class CSVWriterUTF8
 
         final int len = utf8.length;
         int escapeCount = 0;
-        boolean comma = false;
+        boolean quote = false;
 
         if (utf8[0] == '"') {
+            quote = true;
             for (byte ch : utf8) {
                 if (ch == '"') {
                     escapeCount++;
@@ -144,18 +145,16 @@ final class CSVWriterUTF8
             }
         } else {
             for (byte ch : utf8) {
-                if (ch == ',') {
-                    comma = true;
-                } else if (ch == '"' || ch == '\n' || ch == '\r') {
+                if (ch == '"') {
+                    quote = true;
                     escapeCount++;
+                } else if (ch == ',' || ch == '\n' || ch == '\r') {
+                    quote = true;
                 }
-            }
-            if (!comma) {
-                escapeCount = 0;
             }
         }
 
-        if (escapeCount == 0 && !comma) {
+        if (!quote) {
             writeRaw(utf8);
             return;
         }
