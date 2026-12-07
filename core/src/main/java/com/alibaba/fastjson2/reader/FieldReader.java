@@ -295,11 +295,10 @@ public abstract class FieldReader<T>
     }
 
     public void addResolveTask(JSONReader jsonReader, Object object, String reference) {
-        JSONPath path;
-        if (referenceCache != null && referenceCache.toString().equals(reference)) {
-            path = referenceCache;
-        } else {
-            path = referenceCache = JSONPath.of(reference);
+        JSONPath path = referenceCache;
+        if (path == null || !path.toString().equals(reference)) {
+            path = JSONPath.of(reference);
+            referenceCache = path;
         }
         jsonReader.addResolveTask(this, object, path);
     }
