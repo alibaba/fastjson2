@@ -1,6 +1,7 @@
 package com.alibaba.fastjson2.reader;
 
 import com.alibaba.fastjson2.*;
+import com.alibaba.fastjson2.codec.FieldInfo;
 import com.alibaba.fastjson2.util.Fnv;
 import com.alibaba.fastjson2.util.TypeUtils;
 
@@ -127,7 +128,7 @@ public class ObjectReaderNoneDefaultConstructor<T>
                 int entryCnt = jsonReader.startArray();
                 for (int i = 0; i < entryCnt; ++i) {
                     FieldReader fieldReader = fieldReaders[i];
-                    Object fieldValue = fieldReader.readFieldValue(jsonReader);
+                    Object fieldValue = readFieldValue(jsonReader, fieldReader);
                     if (valueMap == null) {
                         valueMap = new LinkedHashMap<>();
                     }
@@ -179,7 +180,7 @@ public class ObjectReaderNoneDefaultConstructor<T>
                     continue;
                 }
 
-                fieldValue = fieldReader.readFieldValue(jsonReader);
+                fieldValue = readFieldValue(jsonReader, fieldReader);
                 if (valueMap == null) {
                     valueMap = new LinkedHashMap<>();
                 }
@@ -214,6 +215,21 @@ public class ObjectReaderNoneDefaultConstructor<T>
         }
 
         return object;
+    }
+
+    private Object readFieldValue(JSONReader jsonReader, FieldReader fieldReader) {
+        if (jsonReader.getType() == BC_TYPED_ANY && (this.features & FieldInfo.DISABLE_AUTO_TYPE) == 0) {
+            ObjectReader autoTypeObjectReader = fieldReader.checkObjectAutoType(jsonReader);
+            if (autoTypeObjectReader != null) {
+                return autoTypeObjectReader.readJSONBObject(
+                        jsonReader,
+                        fieldReader.fieldType,
+                        fieldReader.fieldName,
+                        fieldReader.features
+                );
+            }
+        }
+        return fieldReader.readFieldValue(jsonReader);
     }
 
     @Override
