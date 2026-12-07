@@ -105,6 +105,8 @@ class ObjectReaderImplMapTyped
                     value = valueObjectReader.createInstance((List) value, features);
                 } else if ((typeConvert = provider.getTypeConvert(valueClass, valueType)) != null) {
                     value = typeConvert.apply(value);
+                } else if (this.valueClass.isEnum() && value instanceof String) {
+                    value = TypeUtils.cast(value, this.valueClass, provider);
                 } else if (value instanceof Map) {
                     if (valueObjectReader == null) {
                         valueObjectReader = provider.getObjectReader(valueType);
