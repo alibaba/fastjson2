@@ -29,6 +29,16 @@ final class FieldWriterInt8Value<T>
     }
 
     @Override
+    public void writeValue(JSONWriter jsonWriter, T object) {
+        byte value = propertyAccessor.getByteValue(object);
+        if (isWriteAsString()) {
+            jsonWriter.writeString(value);
+        } else {
+            jsonWriter.writeInt32(value);
+        }
+    }
+
+    @Override
     public boolean write(JSONWriter jsonWriter, T object) {
         long features = this.features | jsonWriter.getFeatures();
         byte value;
