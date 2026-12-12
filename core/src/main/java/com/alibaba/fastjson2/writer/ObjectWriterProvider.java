@@ -530,7 +530,6 @@ public class ObjectWriterProvider
      * @return the ObjectWriter for the specified type
      */
     public ObjectWriter getObjectWriter(Type objectType, String format, Locale locale) {
-        // Jackson shape sentinels select a mode, not a DecimalFormat pattern.
         if (FieldWriter.isSentinelFormat(format)) {
             if (objectType == Double.class) {
                 return ObjectWriterImplDouble.INSTANCE;

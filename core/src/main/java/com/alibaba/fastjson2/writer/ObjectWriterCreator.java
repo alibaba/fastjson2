@@ -339,17 +339,12 @@ public class ObjectWriterCreator {
             }
         }
 
-        String format = fieldInfo.format;
-        if (format == null && beanInfo.format != null) {
-            format = BeanUtils.inheritBeanFormat(beanInfo.format, field.getType());
-        }
-
         return createFieldWriter(
                 provider,
                 fieldName,
                 fieldInfo.ordinal,
                 fieldInfo.features,
-                format,
+                BeanUtils.getFieldFormat(fieldInfo.format, beanInfo.format, field.getType()),
                 fieldInfo.locale,
                 fieldInfo.label,
                 field,
@@ -509,11 +504,11 @@ public class ObjectWriterCreator {
                 BeanUtils.getters(objectClass, mixIn, beanInfo.kotlin, method -> {
                     fieldInfo.init();
                     fieldInfo.features = writerFieldFeatures;
-                    fieldInfo.format = BeanUtils.inheritBeanFormat(beanInfo.format, method.getReturnType());
                     provider.getFieldInfo(beanInfo, fieldInfo, objectClass, method);
                     if (fieldInfo.ignore) {
                         return;
                     }
+                    fieldInfo.format = BeanUtils.getFieldFormat(fieldInfo.format, beanInfo.format, method.getReturnType());
 
                     String fieldName = getFieldName(objectClass, provider, beanInfo, record, fieldInfo, method);
 

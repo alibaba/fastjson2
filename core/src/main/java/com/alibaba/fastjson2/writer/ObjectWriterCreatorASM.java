@@ -243,12 +243,11 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
                 BeanUtils.getters(objectClass, mixIn, beanInfo.kotlin, method -> {
                     fieldInfo.init();
                     fieldInfo.features |= writerFieldFeatures;
-                    fieldInfo.format = BeanUtils.inheritBeanFormat(beanInfo.format, method.getReturnType());
-
                     provider.getFieldInfo(beanInfo, fieldInfo, objectClass, method);
                     if (fieldInfo.ignore) {
                         return;
                     }
+                    fieldInfo.format = BeanUtils.getFieldFormat(fieldInfo.format, beanInfo.format, method.getReturnType());
 
                     String fieldName = getFieldName(objectClass, provider, beanInfo, record, fieldInfo, method);
 
@@ -1530,30 +1529,10 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
         final int BYTES = mwc.var("bytes");
         final int FEATURES = mwc.var2(CONTEXT_FEATURES);
 
-        /*
-         * WriteNonStringValueAsString set at writer level is not visible when this
-         * method is generated (only bean and field features are); delegate to the
-         * reflective loop, which writes each field with the merged features
-         *
-         * if ((jsonWriter.getFeatures() & WriteNonStringValueAsString.mask) != 0) {
-         *     super.writeArrayMappingJSONB(jsonWriter, object, fieldName, fieldType, features);
-         *     return;
-         * }
-         *
-         * Field-level WriteNonStringValueAsString (set for Jackson shape=STRING in
-         * the FieldWriter constructor) is visible here; the direct-write path below
-         * drops per-field features, so when any field carries it the whole method
-         * is the delegate
-         */
-        boolean fieldWriteAsString = false;
-        for (FieldWriter fieldWriter : fieldWriters) {
-            if ((fieldWriter.features & WriteNonStringValueAsString.mask) != 0) {
-                fieldWriteAsString = true;
-                break;
-            }
-        }
-
-        if (fieldWriteAsString) {
+        mwc.genVariantsMethodBefore(true);
+        if (fieldWriters.stream().anyMatch(ObjectWriterCreatorASM::isFloatingPoint)) {
+            Label direct = new Label();
+            mwc.genIsEnabled(WriteNonStringValueAsString.mask, direct);
             mw.aload(THIS);
             mw.aload(JSON_WRITER);
             mw.aload(OBJECT);
@@ -1562,29 +1541,8 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
             mw.lload(FIELD_FEATURES);
             mw.invokespecial(TYPE_OBJECT_WRITER_ADAPTER, "writeArrayMappingJSONB", METHOD_DESC_WRITE);
             mw.return_();
-            mw.visitMaxs(mwc.maxVariant + 1, mwc.maxVariant + 1);
-            return;
+            mw.visitLabel(direct);
         }
-
-        Label skipSuper_ = new Label();
-        mw.aload(JSON_WRITER);
-        mw.invokevirtual(TYPE_JSON_WRITER, "getFeatures", "()J");
-        mw.visitLdcInsn(WriteNonStringValueAsString.mask);
-        mw.land();
-        mw.lconst_0();
-        mw.lcmp();
-        mw.ifeq(skipSuper_);
-
-        mw.aload(THIS);
-        mw.aload(JSON_WRITER);
-        mw.aload(OBJECT);
-        mw.aload(FIELD_NAME);
-        mw.aload(FIELD_TYPE);
-        mw.lload(FIELD_FEATURES);
-        mw.invokespecial(TYPE_OBJECT_WRITER_ADAPTER, "writeArrayMappingJSONB", METHOD_DESC_WRITE);
-        mw.return_();
-
-        mw.visitLabel(skipSuper_);
 
         if ((features & FieldInfo.DISABLE_AUTO_TYPE) == 0) {
             Label notWriteType = new Label();
@@ -1598,7 +1556,6 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
         }
 
         int size = fieldWriters.size();
-        mwc.genVariantsMethodBefore(true);
 
         for (FieldWriterGroup group : fieldWriterGroups) {
             if (group.direct) {
@@ -1749,7 +1706,7 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
             gwDate(mwc, fieldWriter, OBJECT, i);
         } else if (fieldWriter instanceof FieldWriterList) {
             gwListJSONB(mwc, fieldWriter, OBJECT, i);
-        } else if (fieldClass.isArray()) {
+        } else if (fieldClass.isArray() || (isFloatingPoint(fieldWriter) && (features & WriteNonStringValueAsString.mask) != 0)) {
             gwObjectA(mwc, fieldWriter, OBJECT, i);
         } else {
             gwObjectJSONB(fieldWriter, OBJECT, mwc, i, beanToArray);
@@ -2336,7 +2293,7 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
                     mw.invokevirtual(TYPE_JSON_WRITER, "writeDecimal", "(Ljava/math/BigDecimal;JLjava/text/DecimalFormat;)V");
                 }
             } else {
-                boolean writeAsString = (fieldWriter.features & WriteNonStringValueAsString.mask) != 0;
+                boolean writeAsString = fieldWriter.isWriteAsString();
                 mw.aload(FIELD_VALUE);
                 if (fieldClass == Double.class) {
                     mw.invokevirtual("java/lang/Double", "doubleValue", "()D");
@@ -5408,8 +5365,13 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
         return groups;
     }
 
+    private static boolean isFloatingPoint(FieldWriter fieldWriter) {
+        return fieldWriter instanceof FieldWriterDouble || fieldWriter instanceof FieldWriterFloat;
+    }
+
     static boolean supportDirectWrite(long beanFeatures, FieldWriter fieldWriter) {
-        if (WriteNonStringValueAsString.mask == (beanFeatures & WriteNonStringValueAsString.mask)
+        if ((beanFeatures & WriteNonStringValueAsString.mask) != 0
+                || (fieldWriter.isWriteAsString() && isFloatingPoint(fieldWriter))
                 || fieldWriter.format != null
         ) {
             return false;

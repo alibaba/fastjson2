@@ -87,14 +87,28 @@ public abstract class FieldWriter<T>
         this(name, ordinal, features, format, locale, label, fieldType, fieldClass, field, method, null);
     }
 
-    /**
-     * Returns whether the format is one of the sentinel values stored by
-     * {@link BeanUtils#processJacksonJsonFormat}: {@code "string"} for Jackson
-     * shape=STRING and {@code "millis"} for shape=NUMBER. They select a
-     * serialization mode and must never be parsed as a DecimalFormat pattern.
-     */
     static boolean isSentinelFormat(String format) {
-        return BeanUtils.isSentinelFormat(format);
+        return "string".equals(format) || "millis".equals(format);
+    }
+
+    final boolean isWriteAsString() {
+        return (features & JSONWriter.MASK_WRITE_NON_STRING_VALUE_AS_STRING) != 0;
+    }
+
+    final boolean writeFloatingPointAsString(JSONWriter writer) {
+        return isWriteAsString() || (writer.jsonb && writer.isEnabled(WriteNonStringValueAsString));
+    }
+
+    final void writeFloatingPointNull(JSONWriter writer) {
+        if (writer.jsonb && (writer.getFeatures(features) & (NullAsDefaultValue.mask | WriteNullNumberAsZero.mask)) != 0) {
+            if (fieldClass == Float.class) {
+                writer.writeFloat(0F);
+            } else {
+                writer.writeDouble(0D);
+            }
+        } else {
+            writer.writeNumberNull();
+        }
     }
 
     FieldWriter(
@@ -131,8 +145,6 @@ public abstract class FieldWriter<T>
         this.nameJSONB = JSONB.toBytes(fieldName);
 
         DecimalFormat decimalFormat = null;
-        // "string" is a sentinel from @JsonFormat(shape = STRING) / WriteNonStringValueAsString,
-        // not a DecimalFormat pattern (which would emit invalid JSON like string200).
         if (format != null
                 && !isSentinelFormat(format)
                 && (fieldClass == float.class

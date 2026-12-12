@@ -46,9 +46,9 @@ final class FieldWriterInt64Value<T>
 
     @Override
     public void writeValue(JSONWriter jsonWriter, T object) {
-        Long value = (Long) propertyAccessor.getObject(object);
-        if (value == null) {
-            jsonWriter.writeNumberNull();
+        long value = propertyAccessor.getLongValue(object);
+        if (isWriteAsString()) {
+            jsonWriter.writeString(value);
         } else {
             jsonWriter.writeInt64(value);
         }

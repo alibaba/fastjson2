@@ -13,6 +13,7 @@ import java.io.Serializable;
 import java.lang.annotation.Annotation;
 import java.lang.annotation.Inherited;
 import java.lang.reflect.*;
+import java.time.temporal.TemporalAccessor;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -2914,21 +2915,7 @@ public abstract class BeanUtils {
         processJacksonJsonFormat(fieldInfo, annotation, null);
     }
 
-    /**
-     * Returns whether the format is one of the sentinel values stored by
-     * {@link #processJacksonJsonFormat}: {@code "string"} for Jackson
-     * shape=STRING and {@code "millis"} for shape=NUMBER. They select a
-     * serialization mode and must never be parsed as a DecimalFormat pattern.
-     */
-    public static boolean isSentinelFormat(String format) {
-        return "string".equals(format) || "millis".equals(format);
-    }
-
-    /**
-     * Returns whether a field of this type is a numeric scalar: the "millis"
-     * sentinel selects the date epoch-millis mode and is meaningless for it.
-     */
-    public static boolean isNumericType(Class<?> fieldClass) {
+    private static boolean isNumericType(Class<?> fieldClass) {
         return fieldClass != null && (
                 fieldClass.isPrimitive()
                         ? fieldClass != boolean.class && fieldClass != char.class && fieldClass != void.class
@@ -2936,16 +2923,19 @@ public abstract class BeanUtils {
     }
 
     /**
-     * Returns the bean-level format inherited by a field: the "millis" sentinel
-     * (set for class-level Jackson shape=NUMBER, or explicitly) selects the
-     * date epoch-millis mode and is not inherited by numeric fields, where
-     * pattern consumers emit it verbatim.
+     * A null field format inherits the bean format. An empty one explicitly disables inheritance.
      */
-    public static String inheritBeanFormat(String beanFormat, Class<?> fieldClass) {
-        if ("millis".equals(beanFormat) && isNumericType(fieldClass)) {
-            return null;
+    public static String getFieldFormat(String fieldFormat, String beanFormat, Class<?> fieldClass) {
+        if (beanFormat != null && "string".equals(fieldFormat)
+                && (Date.class.isAssignableFrom(fieldClass)
+                || Calendar.class.isAssignableFrom(fieldClass)
+                || TemporalAccessor.class.isAssignableFrom(fieldClass))) {
+            return beanFormat;
         }
-        return beanFormat;
+        if (fieldFormat != null) {
+            return fieldFormat.isEmpty() ? null : fieldFormat;
+        }
+        return "millis".equals(beanFormat) && isNumericType(fieldClass) ? null : beanFormat;
     }
 
     public static void processJacksonJsonFormat(FieldInfo fieldInfo, Annotation annotation, Class<?> fieldClass) {
@@ -2983,12 +2973,7 @@ public abstract class BeanUtils {
         if ("STRING".equals(jsonFormatValues[1]) && fieldInfo.format == null) {
             fieldInfo.format = "string";
         } else if ("NUMBER".equals(jsonFormatValues[1])) {
-            // "millis" selects the date epoch-millis mode; on a numeric field it
-            // is meaningless and pattern consumers emit it verbatim (e.g.
-            // String.format("millis", value) in JSONWriter.writeInt32)
-            if (!isNumericType(fieldClass)) {
-                fieldInfo.format = "millis";
-            }
+            fieldInfo.format = isNumericType(fieldClass) ? "" : "millis";
         }
 
         if (!jsonFormatValues[2].isEmpty() && !"##default".equals(jsonFormatValues[2])) {

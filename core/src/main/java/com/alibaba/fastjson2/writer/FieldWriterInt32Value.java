@@ -53,6 +53,10 @@ final class FieldWriterInt32Value<T>
     @Override
     public void writeValue(JSONWriter jsonWriter, T object) {
         int value = propertyAccessor.getIntValue(object);
-        jsonWriter.writeInt32(value);
+        if (toString) {
+            jsonWriter.writeString(value);
+        } else {
+            jsonWriter.writeInt32(value);
+        }
     }
 }
