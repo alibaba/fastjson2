@@ -5869,7 +5869,7 @@ public class DateUtils {
             zoneId = DEFAULT_ZONE_ID;
         }
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684867600; // transition instant, epoch seconds
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -6195,7 +6195,7 @@ public class DateUtils {
             zoneId = DEFAULT_ZONE_ID;
         }
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -6375,7 +6375,7 @@ public class DateUtils {
         int zoneOffsetTotalSeconds;
 
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -6770,7 +6770,7 @@ public class DateUtils {
             zoneId = DEFAULT_ZONE_ID;
         }
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -7105,7 +7105,7 @@ public class DateUtils {
             zoneId = DEFAULT_ZONE_ID;
         }
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -7441,7 +7441,7 @@ public class DateUtils {
             zoneId = DEFAULT_ZONE_ID;
         }
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -7699,7 +7699,7 @@ public class DateUtils {
         int zoneOffsetTotalSeconds;
 
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -7769,7 +7769,7 @@ public class DateUtils {
         long epochSecond = Math.floorDiv(timeMillis, 1000L);
         int offsetTotalSeconds;
 
-        final long SECONDS_1991_09_15_02 = 684900000;
+        final long SECONDS_1991_09_15_02 = 684867600;
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
         if (shanghai && epochSecond > SECONDS_1991_09_15_02) {
             offsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
@@ -8893,35 +8893,35 @@ public class DateUtils {
     }
 
     public static int getShanghaiZoneOffsetTotalSeconds(long seconds) {
-        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0);
-        long SECONDS_1991_04_14_03 = 671598000; // utcMillis(1991, 4, 14, 3, 0, 0);
-        long SECONDS_1990_09_16_02 = 653450400; // utcMillis(1990, 9, 16, 2, 0, 0);
-        long SECONDS_1990_04_15_03 = 640148400; // utcMillis(1990, 4, 15, 3, 0, 0);
-        long SECONDS_1989_09_17_02 = 622000800; // utcMillis(1989, 9, 17, 2, 0, 0);
-        long SECONDS_1989_04_16_03 = 608698800; // utcMillis(1989, 4, 16, 3, 0, 0);
-        long SECONDS_1988_09_11_02 = 589946400; // utcMillis(1988, 9, 11, 2, 0, 0);
-        long SECONDS_1988_04_17_03 = 577249200; // utcMillis(1988, 4, 17, 3, 0, 0);
-        long SECONDS_1987_09_13_02 = 558496800; // utcMillis(1987, 9, 13, 2, 0, 0);
-        long SECONDS_1987_04_12_03 = 545194800; // utcMillis(1987, 4, 12, 3, 0, 0);
-        long SECONDS_1986_09_14_02 = 527047200; // utcMillis(1986, 9, 14, 2, 0, 0);
-        long SECONDS_1986_05_04_03 = 515559600; // utcMillis(1986, 5, 4, 3, 0, 0);
-        long SECONDS_1949_05_28_00 = -649987200; // utcMillis(1949, 5, 28, 0, 0, 0);
-        long SECONDS_1949_05_01_01 = -652316400; // utcMillis(1949, 5, 1, 1, 0, 0);
-        long SECONDS_1948_10_01_00 = -670636800; // utcMillis(1948, 10, 1, 0, 0, 0);
-        long SECONDS_1948_05_01_01 = -683852400; // utcMillis(1948, 5, 1, 1, 0, 0);
-        long SECONDS_1947_11_01_00 = -699580800; // utcMillis(1947, 11, 1, 0, 0, 0);
-        long SECONDS_1947_04_15_01 = -716857200; // utcMillis(1947, 4, 15, 1, 0, 0);
-        long SECONDS_1946_10_01_00 = -733795200; // utcMillis(1946, 10, 1, 0, 0, 0);
-        long SECONDS_1946_05_15_01 = -745801200; // utcMillis(1946, 5, 15, 1, 0, 0);
-        long SECONDS_1945_09_02_00 = -767836800; // utcMillis(1945, 9, 2, 0, 0, 0);
-        long SECONDS_1942_01_31_01 = -881017200; // utcMillis(1942, 1, 31, 1, 0, 0);
-        long SECONDS_1941_11_02_00 = -888796800; // utcMillis(1941, 11, 2, 0, 0, 0);
-        long SECONDS_1941_03_15_01 = -908838000; // utcMillis(1941, 3, 15, 1, 0, 0);
-        long SECONDS_1940_10_13_00 = -922060800; // utcMillis(1940, 10, 13, 0, 0, 0);
-        long SECONDS_1940_06_01_01 = -933634800L; //utcMillis(1940, 6, 1, 1, 0, 0);
-        long SECONDS_1919_10_01_00 = -1585872000L; // utcMillis(1919, 10, 1, 0, 0, 0);
-        long SECONDS_1919_04_13_01 = -1600642800L; // utcMillis(1919, 4, 13, 1, 0, 0);
-        long SECONDS_1901_01_01_00 = -2177452800L; // utcMillis(1901, 1, 1, 0, 0, 0);
+        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_04_14_03 = 671565600; // transition instant, epoch seconds
+        long SECONDS_1990_09_16_02 = 653418000; // transition instant, epoch seconds
+        long SECONDS_1990_04_15_03 = 640116000; // transition instant, epoch seconds
+        long SECONDS_1989_09_17_02 = 621968400; // transition instant, epoch seconds
+        long SECONDS_1989_04_16_03 = 608666400; // transition instant, epoch seconds
+        long SECONDS_1988_09_11_02 = 589914000; // transition instant, epoch seconds
+        long SECONDS_1988_04_17_03 = 577216800; // transition instant, epoch seconds
+        long SECONDS_1987_09_13_02 = 558464400; // transition instant, epoch seconds
+        long SECONDS_1987_04_12_03 = 545162400; // transition instant, epoch seconds
+        long SECONDS_1986_09_14_02 = 527014800; // transition instant, epoch seconds
+        long SECONDS_1986_05_04_03 = 515527200; // transition instant, epoch seconds
+        long SECONDS_1949_05_28_00 = -650019600; // transition instant, epoch seconds
+        long SECONDS_1949_05_01_01 = -652348800; // transition instant, epoch seconds
+        long SECONDS_1948_10_01_00 = -670669200; // transition instant, epoch seconds
+        long SECONDS_1948_05_01_01 = -683884800; // transition instant, epoch seconds
+        long SECONDS_1947_11_01_00 = -699613200; // transition instant, epoch seconds
+        long SECONDS_1947_04_15_01 = -716889600; // transition instant, epoch seconds
+        long SECONDS_1946_10_01_00 = -733827600; // transition instant, epoch seconds
+        long SECONDS_1946_05_15_01 = -745833600; // transition instant, epoch seconds
+        long SECONDS_1945_09_02_00 = -767869200; // transition instant, epoch seconds
+        long SECONDS_1942_01_31_01 = -881049600; // transition instant, epoch seconds
+        long SECONDS_1941_11_02_00 = -888829200; // transition instant, epoch seconds
+        long SECONDS_1941_03_15_01 = -908870400; // transition instant, epoch seconds
+        long SECONDS_1940_10_13_00 = -922093200; // transition instant, epoch seconds
+        long SECONDS_1940_06_01_01 = -933667200; // transition instant, epoch seconds
+        long SECONDS_1919_10_01_00 = -1585904400; // transition instant, epoch seconds
+        long SECONDS_1919_04_13_01 = -1600675200; // transition instant, epoch seconds
+        long SECONDS_1901_01_01_00 = -2177481943L; // transition instant, epoch seconds
 
         final int OFFSET_0900_TOTAL_SECONDS = 32400;
         final int OFFSET_0800_TOTAL_SECONDS = 28800;
