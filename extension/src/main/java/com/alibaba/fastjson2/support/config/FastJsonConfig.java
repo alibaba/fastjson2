@@ -67,8 +67,6 @@ public class FastJsonConfig {
 
     /** internal cache for JSONReader.Context, avoid repeatedly constructing new objects */
     private transient JSONReader.Context readerContext;
-    /** internal cache for JSONWriter.Context, avoid repeatedly constructing new objects */
-    private transient JSONWriter.Context writerContext;
 
     /**
      * init param.
@@ -159,7 +157,6 @@ public class FastJsonConfig {
      */
     public void setWriterFeatures(JSONWriter.Feature... writerFeatures) {
         this.writerFeatures = writerFeatures;
-        this.writerContext = null;
     }
 
     /**
@@ -197,7 +194,6 @@ public class FastJsonConfig {
      */
     public void setWriterFilters(Filter... writerFilters) {
         this.writerFilters = writerFilters;
-        this.writerContext = null;
     }
 
     /**
@@ -261,11 +257,10 @@ public class FastJsonConfig {
     }
 
     /**
-     * Clear internal caches of JSONReader.Context and JSONWriter.Context
+     * Clear the cached JSONReader.Context.
      */
     public void clearContext() {
         readerContext = null;
-        writerContext = null;
     }
 
     public JSONReader.Context readerContext() {
@@ -278,18 +273,13 @@ public class FastJsonConfig {
         return context;
     }
 
+    /**
+     * Create a context for one write so temporary field features stay local to that write.
+     */
     public JSONWriter.Context writerContext() {
-        JSONWriter.Context context = writerContext;
-        if (context == null) {
-            context = new JSONWriter.Context(dateFormat, writerFeatures);
-            if (dateFormat != null && !dateFormat.isEmpty()) {
-                context.setDateFormat(dateFormat);
-            }
-            // symbolTable is only in JSONWriter class
-            if (writerFilters != null && writerFilters.length > 0) {
-                context.configFilter(writerFilters);
-            }
-            this.writerContext = context;
+        JSONWriter.Context context = new JSONWriter.Context(dateFormat, writerFeatures);
+        if (writerFilters != null) {
+            context.configFilter(writerFilters);
         }
         return context;
     }
