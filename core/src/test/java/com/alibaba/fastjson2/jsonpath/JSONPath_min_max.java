@@ -302,4 +302,15 @@ public class JSONPath_min_max {
                                 .eval(
                                         new Object[]{4D, "3"})));
     }
+
+    @Test
+    public void mixedByteAndShort() {
+        Object[] values = {(byte) -7, (short) 400, 3, 1L << 40};
+        assertEquals((byte) -7, JSONPath.eval(values, "$.min()"));
+        assertEquals(1L << 40, JSONPath.eval(values, "$.max()"));
+
+        Object[] reversed = {BigDecimal.ZERO, (short) -400, (byte) 7};
+        assertEquals((short) -400, JSONPath.eval(reversed, "$.min()"));
+        assertEquals((byte) 7, JSONPath.eval(reversed, "$.max()"));
+    }
 }
