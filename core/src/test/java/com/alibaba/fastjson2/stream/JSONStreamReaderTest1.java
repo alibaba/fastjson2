@@ -1,6 +1,7 @@
 package com.alibaba.fastjson2.stream;
 
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONException;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -8,9 +9,12 @@ import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @Tag("stream")
 public class JSONStreamReaderTest1 {
@@ -109,5 +113,43 @@ public class JSONStreamReaderTest1 {
 
         List list2 = reader.readLineObject();
         assertEquals("[201,202,203]", JSON.toJSONString(list2));
+    }
+
+    @Test
+    public void testShortReads() {
+        String input = "[12345]\r\n[67890]\n[101112]\r[42]";
+        for (Charset charset : new Charset[]{StandardCharsets.UTF_8, StandardCharsets.UTF_16LE}) {
+            String data = charset == StandardCharsets.UTF_8 ? "\uFEFF" + input : input;
+            ByteArrayInputStream in = new ByteArrayInputStream(data.getBytes(charset)) {
+                @Override
+                public int read(byte[] b, int off, int len) {
+                    return super.read(b, off, Math.min(len, 2));
+                }
+
+                @Override
+                public int available() {
+                    return 0; // Prevent InputStreamReader from combining short reads.
+                }
+            };
+            JSONStreamReader reader = JSONStreamReader.of(in, charset);
+            assertEquals("[12345]", JSON.toJSONString(reader.readLineObject()));
+            assertEquals("[67890]", JSON.toJSONString(reader.readLineObject()));
+            assertEquals("[101112]", JSON.toJSONString(reader.readLineObject()));
+            assertEquals("[42]", JSON.toJSONString(reader.readLineObject()));
+            assertNull(reader.readLineObject());
+        }
+    }
+
+    @Test
+    public void testFullLineBuffer() {
+        char[] chars = new char[StreamReader.SIZE_512K + 1];
+        Arrays.fill(chars, 'a');
+        chars[0] = chars[chars.length - 1] = '"';
+        String input = new String(chars);
+        for (Charset charset : new Charset[]{StandardCharsets.UTF_8, StandardCharsets.UTF_16LE}) {
+            JSONStreamReader reader = JSONStreamReader.of(new ByteArrayInputStream(input.getBytes(charset)), charset);
+            JSONException error = assertThrows(JSONException.class, reader::readLineObject);
+            assertEquals("JSON line exceeds buffer size", error.getMessage());
+        }
     }
 }

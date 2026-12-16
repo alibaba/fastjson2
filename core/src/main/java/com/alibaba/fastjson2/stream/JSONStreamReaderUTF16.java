@@ -14,6 +14,7 @@ public class JSONStreamReaderUTF16<T>
     char[] buf;
     final Reader input;
     final JSONReader.Context context;
+    private boolean skipLF;
 
     JSONStreamReaderUTF16(Reader input, ObjectReaderAdapter objectReader) {
         super(objectReader);
@@ -41,10 +42,17 @@ public class JSONStreamReaderUTF16<T>
             }
         }
 
-        for (int k = 0; k < 3; ++k) {
+        int scan = off;
+        for (;;) {
+            if (skipLF && scan < end) {
+                skipLF = false;
+                if (buf[scan] == '\n') {
+                    lineNextStart = off = ++scan;
+                }
+            }
             lineTerminated = false;
 
-            for (int i = off; i < end; i++) {
+            for (int i = scan; i < end; i++) {
                 if (i + 4 < end) {
                     char b0 = buf[i];
                     char b1 = buf[i + 1];
@@ -80,10 +88,9 @@ public class JSONStreamReaderUTF16<T>
                     lineEnd = i;
 
                     int n = i + 1;
-                    if (n >= end) {
-                        break;
-                    }
-                    if (buf[n] == '\n') {
+                    if (n == end) {
+                        skipLF = true;
+                    } else if (buf[n] == '\n') {
                         i++;
                     }
 
@@ -108,12 +115,18 @@ public class JSONStreamReaderUTF16<T>
                         end = len;
                     }
 
+                    if (end == buf.length) {
+                        throw new JSONException("JSON line exceeds buffer size");
+                    }
+                    scan = end;
                     int cnt = input.read(buf, end, buf.length - end);
                     if (cnt == -1) {
                         inputEnd = true;
                         if (off == end) {
                             return false;
                         }
+                    } else if (cnt == 0) {
+                        throw new IOException("no progress reading JSON line");
                     } else {
                         end += cnt;
                         continue;
