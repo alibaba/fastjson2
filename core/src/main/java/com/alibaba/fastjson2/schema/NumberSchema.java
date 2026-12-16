@@ -226,31 +226,36 @@ public final class NumberSchema
         return SUCCESS;
     }
 
+    private static int compareToBound(double value, BigDecimal bound, long longBound) {
+        double limit = longBound == Long.MIN_VALUE ? bound.doubleValue() : longBound;
+        if (value < limit) {
+            return -1;
+        }
+        if (value > limit) {
+            return 1;
+        }
+        // A distinct bound can round to the same double as the input.
+        if (!Double.isFinite(value) || (longBound >= -(1L << 53) && longBound <= (1L << 53))) {
+            return 0;
+        }
+        // At this magnitude doubles are integral, but their shortest decimal can be rounded.
+        BigDecimal decimal = Math.abs(value) >= 0x1p53 ? new BigDecimal(value) : BigDecimal.valueOf(value);
+        return decimal.compareTo(bound);
+    }
+
     @Override
     protected ValidateResult validateInternal(double value) {
-        if (minimum != null) {
-            if (minimumLongValue != Long.MIN_VALUE) {
-                if (exclusiveMinimum ? value <= minimumLongValue : value < minimumLongValue) {
-                    return new ValidateResult(false, exclusiveMinimum ? "exclusiveMinimum not match, expect > %s, but %s" : "minimum not match, expect >= %s, but %s", minimum, value);
-                }
-            } else {
-                double minimumDoubleValue = minimum.doubleValue();
-                if (exclusiveMinimum ? value <= minimumDoubleValue : value < minimumDoubleValue) {
-                    return new ValidateResult(false, exclusiveMinimum ? "exclusiveMinimum not match, expect > %s, but %s" : "minimum not match, expect >= %s, but %s", minimum, value);
-                }
+        if (minimum != null && !Double.isNaN(value)) {
+            int cmp = compareToBound(value, minimum, minimumLongValue);
+            if (exclusiveMinimum ? cmp <= 0 : cmp < 0) {
+                return new ValidateResult(false, exclusiveMinimum ? "exclusiveMinimum not match, expect > %s, but %s" : "minimum not match, expect >= %s, but %s", minimum, value);
             }
         }
 
-        if (maximum != null) {
-            if (maximumLongValue != Long.MIN_VALUE) {
-                if (exclusiveMaximum ? value >= maximumLongValue : value > maximumLongValue) {
-                    return new ValidateResult(false, exclusiveMaximum ? "exclusiveMaximum not match, expect < %s, but %s" : "maximum not match, expect <= %s, but %s", maximum, value);
-                }
-            } else {
-                double maximumDoubleValue = maximum.doubleValue();
-                if (exclusiveMaximum ? value >= maximumDoubleValue : value > maximumDoubleValue) {
-                    return new ValidateResult(false, exclusiveMaximum ? "exclusiveMaximum not match, expect < %s, but %s" : "maximum not match, expect <= %s, but %s", maximum, value);
-                }
+        if (maximum != null && !Double.isNaN(value)) {
+            int cmp = compareToBound(value, maximum, maximumLongValue);
+            if (exclusiveMaximum ? cmp >= 0 : cmp > 0) {
+                return new ValidateResult(false, exclusiveMaximum ? "exclusiveMaximum not match, expect < %s, but %s" : "maximum not match, expect <= %s, but %s", maximum, value);
             }
         }
 

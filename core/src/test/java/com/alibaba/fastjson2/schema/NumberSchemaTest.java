@@ -4,6 +4,8 @@ import com.alibaba.fastjson2.JSONObject;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -72,5 +74,30 @@ public class NumberSchemaTest {
                 schema.validate((Double) null)
                         .isSuccess()
         );
+    }
+
+    @Test
+    public void doubleAtRoundedIntegerBound() {
+        long bound = 9007199254740993L;
+        double value = 9007199254740992D;
+        assertFalse(JSONSchema.of(JSONObject.of("type", "number", "minimum", bound)).isValid(value));
+        assertTrue(JSONSchema.of(JSONObject.of("type", "number", "exclusiveMaximum", bound)).isValid(value));
+        assertFalse(JSONSchema.of(JSONObject.of("type", "number", "maximum", -bound)).isValid(-value));
+        assertTrue(JSONSchema.of(JSONObject.of("type", "number", "exclusiveMinimum", -bound)).isValid(-value));
+    }
+
+    @Test
+    public void doubleAtLongLimits() {
+        assertTrue(JSONSchema.of(JSONObject.of("type", "number", "minimum", Long.MIN_VALUE)).isValid((double) Long.MIN_VALUE));
+        assertFalse(JSONSchema.of(JSONObject.of("type", "number", "maximum", Long.MAX_VALUE)).isValid((double) Long.MAX_VALUE));
+    }
+
+    @Test
+    public void doubleAtRoundedDecimalBound() {
+        BigDecimal bound = new BigDecimal("0.100000000000000001");
+        assertFalse(JSONSchema.of(JSONObject.of("type", "number", "minimum", bound)).isValid(0.1D));
+        assertTrue(JSONSchema.of(JSONObject.of("type", "number", "exclusiveMaximum", bound)).isValid(0.1D));
+        assertTrue(JSONSchema.of(JSONObject.of("type", "number", "minimum", new BigDecimal("0.1"))).isValid(0.1D));
+        assertFalse(JSONSchema.of(JSONObject.of("type", "number", "exclusiveMinimum", 0)).isValid(-0.0D));
     }
 }
