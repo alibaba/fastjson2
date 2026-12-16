@@ -34,60 +34,34 @@ final class JSONPathFunction
     }
 
     static Object floor(Object value) {
-        if (value instanceof Double) {
-            return Math.floor((Double) value);
-        }
-
-        if (value instanceof Float) {
-            return Math.floor((Float) value);
-        }
-
-        if (value instanceof BigDecimal) {
-            return ((BigDecimal) value).setScale(0, RoundingMode.FLOOR);
-        }
-
-        if (value instanceof List) {
-            List list = (List) value;
-            for (int i = 0, l = list.size(); i < l; i++) {
-                Object item = list.get(i);
-                if (item instanceof Double) {
-                    list.set(i, Math.floor((Double) item));
-                } else if (item instanceof Float) {
-                    list.set(i, Math.floor((Float) item));
-                } else if (item instanceof BigDecimal) {
-                    list.set(i, ((BigDecimal) item).setScale(0, RoundingMode.FLOOR));
-                }
-            }
-        }
-
-        return value;
+        return round(value, RoundingMode.FLOOR);
     }
 
     static Object ceil(Object value) {
-        if (value instanceof Double) {
-            return Math.ceil((Double) value);
+        return round(value, RoundingMode.CEILING);
+    }
+
+    private static Object round(Object value, RoundingMode mode) {
+        if (value instanceof List) {
+            List<?> list = (List<?>) value;
+            JSONArray array = new JSONArray(list.size());
+            for (Object item : list) {
+                array.add(roundScalar(item, mode));
+            }
+            return array;
         }
 
-        if (value instanceof Float) {
-            return Math.ceil((Float) value);
+        return roundScalar(value, mode);
+    }
+
+    private static Object roundScalar(Object value, RoundingMode mode) {
+        if (value instanceof Double || value instanceof Float) {
+            double number = ((Number) value).doubleValue();
+            return mode == RoundingMode.FLOOR ? Math.floor(number) : Math.ceil(number);
         }
 
         if (value instanceof BigDecimal) {
-            return ((BigDecimal) value).setScale(0, RoundingMode.CEILING);
-        }
-
-        if (value instanceof List) {
-            List list = (List) value;
-            for (int i = 0, l = list.size(); i < l; i++) {
-                Object item = list.get(i);
-                if (item instanceof Double) {
-                    list.set(i, Math.ceil((Double) item));
-                } else if (item instanceof Float) {
-                    list.set(i, Math.ceil((Float) item));
-                } else if (item instanceof BigDecimal) {
-                    list.set(i, ((BigDecimal) item).setScale(0, RoundingMode.CEILING));
-                }
-            }
+            return ((BigDecimal) value).setScale(0, mode);
         }
 
         return value;

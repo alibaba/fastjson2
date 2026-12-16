@@ -7,6 +7,9 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -73,5 +76,22 @@ public class ItemFunctionTest {
         assertEquals(new BigDecimal("1"), JSONPath.extract("1.1", "$.floor()"));
         assertEquals(1D, JSONPath.extract("1.1F", "$.floor()"));
         assertEquals(1D, JSONPath.extract("1.1D", "$.floor()"));
+    }
+
+    @Test
+    public void roundingPreservesInput() {
+        JSONArray values = JSONArray.of(1.25D, -2.75F, new BigDecimal("3.50"), null, 4, "5.5");
+        assertEquals(Arrays.asList(1D, -3D, new BigDecimal("3"), null, 4, "5.5"), JSONPath.eval(values, "$.floor()"));
+        assertEquals(Arrays.asList(2D, -2D, new BigDecimal("4"), null, 4, "5.5"), JSONPath.eval(values, "$.ceil()"));
+        assertEquals(Arrays.asList(1.25D, -2.75F, new BigDecimal("3.50"), null, 4, "5.5"), values);
+    }
+
+    @Test
+    public void roundingReadOnlyList() {
+        List<Double> values = Collections.singletonList(-1.25D);
+        List<List<Double>> nested = Collections.singletonList(values);
+        assertEquals(nested, JSONPath.eval(nested, "$.floor()"));
+        assertEquals(Collections.singletonList(-2D), JSONPath.eval(values, "$.floor()"));
+        assertEquals(Collections.singletonList(-1D), JSONPath.eval(values, "$.ceiling()"));
     }
 }
