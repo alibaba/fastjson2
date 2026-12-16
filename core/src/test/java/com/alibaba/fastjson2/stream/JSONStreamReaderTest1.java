@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.StringReader;
+import java.lang.reflect.Type;
 import java.math.BigDecimal;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -120,24 +123,55 @@ public class JSONStreamReaderTest1 {
         String input = "[12345]\r\n[67890]\n[101112]\r[42]";
         for (Charset charset : new Charset[]{StandardCharsets.UTF_8, StandardCharsets.UTF_16LE}) {
             String data = charset == StandardCharsets.UTF_8 ? "\uFEFF" + input : input;
-            ByteArrayInputStream in = new ByteArrayInputStream(data.getBytes(charset)) {
-                @Override
-                public int read(byte[] b, int off, int len) {
-                    return super.read(b, off, Math.min(len, 2));
-                }
+            for (int chunk : new int[]{1, 2, 3, 4, 6, 8, 16}) {
+                ByteArrayInputStream in = new ByteArrayInputStream(data.getBytes(charset)) {
+                    @Override
+                    public int read(byte[] b, int off, int len) {
+                        return super.read(b, off, Math.min(len, chunk));
+                    }
 
-                @Override
-                public int available() {
-                    return 0; // Prevent InputStreamReader from combining short reads.
-                }
-            };
-            JSONStreamReader reader = JSONStreamReader.of(in, charset);
-            assertEquals("[12345]", JSON.toJSONString(reader.readLineObject()));
-            assertEquals("[67890]", JSON.toJSONString(reader.readLineObject()));
-            assertEquals("[101112]", JSON.toJSONString(reader.readLineObject()));
-            assertEquals("[42]", JSON.toJSONString(reader.readLineObject()));
-            assertNull(reader.readLineObject());
+                    @Override
+                    public int available() {
+                        return 0; // Prevent InputStreamReader from combining short reads.
+                    }
+                };
+                JSONStreamReader reader = JSONStreamReader.of(in, charset);
+                assertEquals("[12345]", JSON.toJSONString(reader.readLineObject()));
+                assertEquals("[67890]", JSON.toJSONString(reader.readLineObject()));
+                assertEquals("[101112]", JSON.toJSONString(reader.readLineObject()));
+                assertEquals("[42]", JSON.toJSONString(reader.readLineObject()));
+                assertNull(reader.readLineObject());
+            }
         }
+    }
+
+    @Test
+    public void testNoProgressOnRefill() {
+        ByteArrayInputStream bytes = new ByteArrayInputStream(new byte[]{'['}) {
+            @Override
+            public int read(byte[] b, int off, int len) {
+                return available() == 0 ? 0 : super.read(b, off, len);
+            }
+        };
+        StringReader chars = new StringReader("[") {
+            @Override
+            public int read(char[] b, int off, int len) throws IOException {
+                return Math.max(0, super.read(b, off, len));
+            }
+        };
+        JSONStreamReader utf8 = JSONStreamReader.of(bytes, StandardCharsets.UTF_8);
+        JSONStreamReader utf16 = new JSONStreamReaderUTF16(chars, new Type[0]);
+        for (JSONStreamReader reader : new JSONStreamReader[]{utf8, utf16}) {
+            JSONException error = assertThrows(JSONException.class, reader::readLineObject);
+            assertEquals("no progress reading JSON line", error.getCause().getMessage());
+        }
+    }
+
+    @Test
+    public void testIncompleteBOM() {
+        byte[] bytes = {(byte) 0xEF, (byte) 0xBB};
+        JSONStreamReader reader = JSONStreamReader.of(new ByteArrayInputStream(bytes), StandardCharsets.UTF_8);
+        assertThrows(JSONException.class, reader::readLineObject);
     }
 
     @Test
