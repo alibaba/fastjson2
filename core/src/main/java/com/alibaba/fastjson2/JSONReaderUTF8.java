@@ -7715,8 +7715,8 @@ class JSONReaderUTF8
         }
 
         int slashIndex = indexOfSlash(this, bytes, offset, end);
-        if (slashIndex != -1) {
-            throw error("invalid base64 string");
+        if (slashIndex >= 0 && slashIndex < index) {
+            return super.readBase64();
         }
 
         byte[] decoded;
