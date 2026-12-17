@@ -87,6 +87,30 @@ public abstract class FieldWriter<T>
         this(name, ordinal, features, format, locale, label, fieldType, fieldClass, field, method, null);
     }
 
+    static boolean isSentinelFormat(String format) {
+        return "string".equals(format) || "millis".equals(format);
+    }
+
+    final boolean isWriteAsString() {
+        return (features & JSONWriter.MASK_WRITE_NON_STRING_VALUE_AS_STRING) != 0;
+    }
+
+    final boolean writeFloatingPointAsString(JSONWriter writer) {
+        return isWriteAsString() || (writer.jsonb && writer.isEnabled(WriteNonStringValueAsString));
+    }
+
+    final void writeFloatingPointNull(JSONWriter writer) {
+        if (writer.jsonb && (writer.getFeatures(features) & (NullAsDefaultValue.mask | WriteNullNumberAsZero.mask)) != 0) {
+            if (fieldClass == Float.class) {
+                writer.writeFloat(0F);
+            } else {
+                writer.writeDouble(0D);
+            }
+        } else {
+            writer.writeNumberNull();
+        }
+    }
+
     FieldWriter(
             String name,
             int ordinal,
@@ -121,10 +145,8 @@ public abstract class FieldWriter<T>
         this.nameJSONB = JSONB.toBytes(fieldName);
 
         DecimalFormat decimalFormat = null;
-        // "string" is a sentinel from @JsonFormat(shape = STRING) / WriteNonStringValueAsString,
-        // not a DecimalFormat pattern (which would emit invalid JSON like string200).
         if (format != null
-                && !"string".equals(format)
+                && !isSentinelFormat(format)
                 && (fieldClass == float.class
                 || fieldClass == float[].class
                 || fieldClass == Float.class
@@ -1087,7 +1109,7 @@ public abstract class FieldWriter<T>
             }
 
             if (BigDecimal.class == valueClass) {
-                if (format == null || format.isEmpty() || "string".equals(format)) {
+                if (format == null || format.isEmpty() || isSentinelFormat(format)) {
                     return ObjectWriterImplBigDecimal.INSTANCE;
                 } else {
                     return new ObjectWriterImplBigDecimal(new DecimalFormat(format), null);
@@ -1095,7 +1117,7 @@ public abstract class FieldWriter<T>
             }
 
             if (BigDecimal[].class == valueClass) {
-                if (format == null || format.isEmpty() || "string".equals(format)) {
+                if (format == null || format.isEmpty() || isSentinelFormat(format)) {
                     return new ObjectWriterArrayFinal(BigDecimal.class, null);
                 } else {
                     return new ObjectWriterArrayFinal(BigDecimal.class, new DecimalFormat(format));

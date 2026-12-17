@@ -44,11 +44,13 @@ class FieldWriterFloat<T>
     public void writeValue(JSONWriter jsonWriter, T object) {
         Float value = (Float) propertyAccessor.getObject(object);
         if (value == null) {
-            jsonWriter.writeNumberNull();
+            writeFloatingPointNull(jsonWriter);
         } else {
             float floatValue = value;
             if (decimalFormat != null) {
                 jsonWriter.writeFloat(floatValue, decimalFormat);
+            } else if (writeFloatingPointAsString(jsonWriter)) {
+                jsonWriter.writeString(floatValue);
             } else {
                 jsonWriter.writeFloat(floatValue);
             }
