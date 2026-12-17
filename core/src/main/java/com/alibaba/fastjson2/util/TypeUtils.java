@@ -2680,10 +2680,19 @@ public class TypeUtils {
     }
 
     public static int compare(Object a, Object b) {
-        final Class typeA = a.getClass(), typeB = b.getClass();
+        Class typeA = a.getClass(), typeB = b.getClass();
 
         if (typeA == typeB) {
             return ((Comparable) a).compareTo(b);
+        }
+
+        if (typeA == Byte.class || typeA == Short.class) {
+            a = ((Number) a).intValue();
+            typeA = Integer.class;
+        }
+        if (typeB == Byte.class || typeB == Short.class) {
+            b = ((Number) b).intValue();
+            typeB = Integer.class;
         }
 
         if (typeA == BigDecimal.class) {
