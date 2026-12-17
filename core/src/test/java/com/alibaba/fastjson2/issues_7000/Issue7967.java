@@ -211,6 +211,34 @@ public class Issue7967 {
     }
 
     @Test
+    public void testEscapedWhitespaceWithTrimAndEmptyStringAsNull() {
+        String json = "{\"body\":\"\\u0020\",\"tag\":\"a\\\"b\"}";
+        for (Msg msg : new Msg[]{
+                JSON.parseObject(
+                        json.getBytes(StandardCharsets.UTF_8),
+                        Msg.class,
+                        JSONReader.Feature.Base64StringAsByteArray,
+                        JSONReader.Feature.TrimString,
+                        JSONReader.Feature.EmptyStringAsNull),
+                JSON.parseObject(
+                        json,
+                        Msg.class,
+                        JSONReader.Feature.Base64StringAsByteArray,
+                        JSONReader.Feature.TrimString,
+                        JSONReader.Feature.EmptyStringAsNull),
+                JSON.parseObject(
+                        json.toCharArray(),
+                        Msg.class,
+                        JSONReader.Feature.Base64StringAsByteArray,
+                        JSONReader.Feature.TrimString,
+                        JSONReader.Feature.EmptyStringAsNull)
+        }) {
+            assertArrayEquals(new byte[0], msg.body);
+            assertEquals("a\"b", msg.tag);
+        }
+    }
+
+    @Test
     public void testInvalidBase64AndTruncatedEscapesStillRejected() {
         // Escaped backslash, quote, newline inside base64 string decode to illegal base64 chars
         for (String json : new String[]{

@@ -3163,7 +3163,7 @@ public abstract class JSONReader
                 str = str.substring(p1 + 1);
             }
         }
-        if (str.isEmpty()) {
+        if (str == null || str.isEmpty()) {
             return new byte[0];
         }
         return Base64.getDecoder().decode(str);
