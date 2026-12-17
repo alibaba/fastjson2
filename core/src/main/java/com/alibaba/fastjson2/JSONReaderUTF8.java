@@ -30,6 +30,7 @@ class JSONReaderUTF8
             INPUT_CODE_UTF8_2 = 2,
             INPUT_CODE_UTF8_3 = 3,
             INPUT_CODE_UTF8_4 = 4,
+            INPUT_CODE_UTF8_3_CHECKED = 5,
             INPUT_CODE_ERROR = -1;
 
     protected static final byte[] INPUT_CODES;
@@ -44,9 +45,14 @@ class JSONReaderUTF8
             byte code;
             // We'll add number of bytes needed for decoding
             if ((c & 0xE0) == 0xC0) { // 2 bytes (0x0080 - 0x07FF)
-                code = INPUT_CODE_UTF8_2;
+                // 0xC0 and 0xC1 only encode values that already fit in a single byte, so a
+                // 2 byte sequence starting with them is a non-shortest form, never valid
+                code = c < 0xC2 ? INPUT_CODE_ERROR : INPUT_CODE_UTF8_2;
             } else if ((c & 0xF0) == 0xE0) { // 3 bytes (0x0800 - 0xFFFF)
-                code = INPUT_CODE_UTF8_3;
+                // 0xE0 is the only 3 byte lead that can start a non-shortest form and 0xED
+                // the only one that can reach the surrogate range, so those two decode
+                // through char2_utf8; the rest keep the unchecked fast path
+                code = c == 0xE0 || c == 0xED ? INPUT_CODE_UTF8_3_CHECKED : INPUT_CODE_UTF8_3;
             } else if ((c & 0xF8) == 0xF0) {
                 // 4 bytes; double-char with surrogates and all...
                 code = INPUT_CODE_UTF8_4;
@@ -207,17 +213,24 @@ class JSONReaderUTF8
     }
 
     static int char2_utf8(int ch, int char2, int offset) {
-        if ((char2 & 0xC0) != 0x80) {
+        int c = ((ch & 0x1F) << 6) | (char2 & 0x3F);
+        // c < 0x80 is a non-shortest form: lead bytes 0xC0 and 0xC1 encode only values that
+        // already fit in a single byte, so they never appear in well formed UTF-8
+        if ((char2 & 0xC0) != 0x80 || c < 0x80) {
             throw new JSONException("malformed input around byte " + offset);
         }
-        return ((ch & 0x1F) << 6) | (char2 & 0x3F);
+        return c;
     }
 
     static int char2_utf8(int ch, int char2, int char3, int offset) {
-        if (((char2 & 0xC0) != 0x80) || ((char3 & 0xC0) != 0x80)) {
+        int c = ((ch & 0x0F) << 12) | ((char2 & 0x3F) << 6) | (char3 & 0x3F);
+        // c < 0x800 is a non-shortest form, and D800-DFFF is the surrogate range, which has
+        // no UTF-8 encoding and would otherwise decode to an unpaired surrogate
+        if (((char2 & 0xC0) != 0x80) || ((char3 & 0xC0) != 0x80)
+                || c < 0x800 || (c & 0xF800) == 0xD800) {
             throw new JSONException("malformed input around byte " + offset);
         }
-        return (((ch & 0x0F) << 12) | ((char2 & 0x3F) << 6) | (char3 & 0x3F));
+        return c;
     }
 
     static void char2_utf8(byte[] bytes, int offset, int c, char[] chars, int charPos) {
@@ -3122,16 +3135,12 @@ class JSONReaderUTF8
                         case 12:
                         case 13: {
                             /* 110x xxxx   10xx xxxx*/
-                            int c2 = bytes[offset + 1];
-                            ch = ((ch & 0x1F) << 6) | (c2 & 0x3F);
+                            ch = char2_utf8(ch, bytes[offset + 1], offset);
                             offset += 2;
                             break;
                         }
                         case 14: {
-                            int c2 = bytes[offset + 1];
-                            int c3 = bytes[offset + 2];
-                            ch = ((ch & 0x0F) << 12) | ((c2 & 0x3F) << 6) | (c3 & 0x3F);
-
+                            ch = char2_utf8(ch, bytes[offset + 1], bytes[offset + 2], offset);
                             offset += 3;
                             break;
                         }
@@ -4241,16 +4250,12 @@ class JSONReaderUTF8
                     case 12:
                     case 13: {
                         /* 110x xxxx   10xx xxxx*/
-                        chars[i] = (char) (
-                                ((c & 0x1F) << 6) | (bytes[offset + 1] & 0x3F));
+                        chars[i] = (char) char2_utf8(c, bytes[offset + 1], offset);
                         offset += 2;
                         break;
                     }
                     case 14: {
-                        chars[i] = (char)
-                                (((c & 0x0F) << 12) |
-                                        ((bytes[offset + 1] & 0x3F) << 6) |
-                                        ((bytes[offset + 2] & 0x3F)));
+                        chars[i] = (char) char2_utf8(c, bytes[offset + 1], bytes[offset + 2], offset);
                         offset += 3;
                         break;
                     }
@@ -4417,20 +4422,13 @@ class JSONReaderUTF8
                             case 12:
                             case 13: {
                                 /* 110x xxxx   10xx xxxx*/
-                                offset++;
-                                int c2 = bytes[offset++];
-                                chars[i] = (char) (
-                                        ((c & 0x1F) << 6) | (c2 & 0x3F));
+                                chars[i] = (char) char2_utf8(c, bytes[offset + 1], offset);
+                                offset += 2;
                                 break;
                             }
                             case 14: {
-                                offset++;
-                                int c2 = bytes[offset++];
-                                int c3 = bytes[offset++];
-                                chars[i] = (char)
-                                        (((c & 0x0F) << 12) |
-                                                ((c2 & 0x3F) << 6) |
-                                                (c3 & 0x3F));
+                                chars[i] = (char) char2_utf8(c, bytes[offset + 1], bytes[offset + 2], offset);
+                                offset += 3;
                                 break;
                             }
                             default: {
@@ -5066,21 +5064,12 @@ class JSONReaderUTF8
                     case 12:
                     case 13: {
                         /* 110x xxxx   10xx xxxx*/
-                        int char2 = bytes[offset + 1];
-                        if ((char2 & 0xC0) != 0x80) {
-                            throw new JSONException("malformed input around byte " + offset);
-                        }
-                        c = (((c & 0x1F) << 6) | (char2 & 0x3F));
+                        c = char2_utf8(c, bytes[offset + 1], offset);
                         offset += 2;
                         break;
                     }
                     case 14: {
-                        int char2 = bytes[offset + 1];
-                        int char3 = bytes[offset + 2];
-                        if (((char2 & 0xC0) != 0x80) || ((char3 & 0xC0) != 0x80)) {
-                            throw new JSONException("malformed input around byte " + (offset + 2));
-                        }
-                        c = (((c & 0x0F) << 12) | ((char2 & 0x3F) << 6) | ((char3 & 0x3F)));
+                        c = char2_utf8(c, bytes[offset + 1], bytes[offset + 2], offset);
                         offset += 3;
                         break;
                     }
@@ -5365,6 +5354,10 @@ class JSONReaderUTF8
                         break;
                     case INPUT_CODE_UTF8_3:
                         strBuf[stroff] = (char) (((c & 0x0F) << 12) | ((bytes[offset] & 0x3F) << 6) | (bytes[offset + 1] & 0x3F));
+                        offset += 2;
+                        break;
+                    case INPUT_CODE_UTF8_3_CHECKED:
+                        strBuf[stroff] = (char) char2_utf8(c, bytes[offset], bytes[offset + 1], offset);
                         offset += 2;
                         break;
                     case INPUT_CODE_UTF8_4:
