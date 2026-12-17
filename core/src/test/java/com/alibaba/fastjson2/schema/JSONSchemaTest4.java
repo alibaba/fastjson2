@@ -10,11 +10,22 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("schema")
 public class JSONSchemaTest4 {
+    @Test
+    public void stringLengthMessagesUseCodePoints() {
+        JSONSchema schema = JSONSchema.of(JSONObject.of("type", "string", "minLength", 2, "maxLength", 2));
+        String emoji = "\uD83D\uDE00";
+
+        assertEquals("minLength not match, expect >= 2, but 1", schema.validate(emoji).getMessage());
+        assertTrue(schema.validate(emoji + "a").isSuccess());
+        assertEquals("maxLength not match, expect <= 2, but 3", schema.validate(emoji + "ab").getMessage());
+    }
+
     @Test
     public void max() {
         JSONSchema schema = JSONSchema.of(
