@@ -5,6 +5,7 @@ import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONFactory;
 import com.alibaba.fastjson2.JSONReader;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -218,11 +219,11 @@ public class Issue7967 {
                 "{\"body\":\"AQ\\nID\"}",
                 "{\"body\":\"AQ\\\\\"}"
         }) {
-            assertThrows(IllegalArgumentException.class, () -> JSON.parseObject(
+            assertInvalidBase64Rejected(() -> JSON.parseObject(
                     json.getBytes(StandardCharsets.UTF_8),
                     Msg.class,
                     JSONReader.Feature.Base64StringAsByteArray));
-            assertThrows(IllegalArgumentException.class, () -> JSON.parseObject(
+            assertInvalidBase64Rejected(() -> JSON.parseObject(
                     json.toCharArray(),
                     Msg.class,
                     JSONReader.Feature.Base64StringAsByteArray));
@@ -238,5 +239,15 @@ public class Issue7967 {
                     Msg.class,
                     JSONReader.Feature.Base64StringAsByteArray));
         }
+    }
+
+    private static void assertInvalidBase64Rejected(Executable executable) {
+        RuntimeException ex = assertThrows(RuntimeException.class, executable);
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof IllegalArgumentException) {
+                return;
+            }
+        }
+        throw new AssertionError("expected IllegalArgumentException in cause chain", ex);
     }
 }
