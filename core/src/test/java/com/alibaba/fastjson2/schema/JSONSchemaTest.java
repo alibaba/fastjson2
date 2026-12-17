@@ -498,6 +498,23 @@ public class JSONSchemaTest {
     }
 
     @Test
+    public void testNumber_multipleOf_longValue() {
+        JSONSchema jsonSchema = JSONObject
+                .of("type", "Number", "multipleOf", 5)
+                .to(JSONSchema::of);
+
+        assertTrue(jsonSchema.isValid(-15L));
+        assertEquals("multipleOf not match, expect multipleOf 5, but 7", jsonSchema.validate(7L).getMessage());
+        assertEquals("multipleOf not match, expect multipleOf 5, but -9", jsonSchema.validate(Long.valueOf(-9L)).getMessage());
+
+        JSONSchema fractionalSchema = JSONObject
+                .of("type", "Number", "multipleOf", 2.5D)
+                .to(JSONSchema::of);
+        assertTrue(fractionalSchema.isValid(5L));
+        assertFalse(fractionalSchema.isValid(3L));
+    }
+
+    @Test
     public void testBoolean1() {
         JSONSchema jsonSchema = JSONObject
                 .of("type", "Boolean")

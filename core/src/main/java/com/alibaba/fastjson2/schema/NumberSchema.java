@@ -210,8 +210,9 @@ public final class NumberSchema
         if (multipleOf != null) {
             if (multipleOfLongValue != Long.MIN_VALUE) {
                 if (value % multipleOfLongValue != 0) {
-                    return new ValidateResult(false, "multipleOf not match, expect multipleOf %s, but %s", multipleOf, decimalValue);
+                    return new ValidateResult(false, "multipleOf not match, expect multipleOf %s, but %s", multipleOf, value);
                 }
+                return SUCCESS;
             }
 
             if (decimalValue == null) {
