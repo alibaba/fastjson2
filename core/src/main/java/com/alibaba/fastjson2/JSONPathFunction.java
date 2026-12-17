@@ -328,7 +328,7 @@ final class JSONPathFunction
             return "null";
         }
 
-        if (value instanceof Collection) {
+        if (value instanceof Collection || value.getClass().isArray()) {
             return "array";
         }
 

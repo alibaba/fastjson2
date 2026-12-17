@@ -22,6 +22,8 @@ public class ItemFunctionTest {
         assertEquals("boolean", JSONPath.extract("false", "$.type()"));
         assertEquals("object", JSONPath.extract("{}", "$.type()"));
         assertEquals("array", JSONPath.extract("[]", "$.type()"));
+        assertEquals("array", JSONPath.eval(new int[]{1, 2}, "$.type()"));
+        assertEquals("array", JSONPath.eval(new String[0], "$.type()"));
         assertEquals("null", JSONPath.extract("null", "$.type()"));
     }
 
