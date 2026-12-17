@@ -2937,4 +2937,27 @@ public class DateUtilsTest {
         LocalDate localDate = DateUtils.localDateYMD(utf8, 0);
         assertEquals("2019-10-14", localDate.toString());
     }
+
+    @Test
+    public void shanghaiZoneOffsetTransitions() {
+        // every historical transition: offset one second before and at the transition instant
+        for (java.time.zone.ZoneOffsetTransition transition : SHANGHAI_ZONE_ID.getRules().getTransitions()) {
+            long epochSecond = transition.getInstant().getEpochSecond();
+            assertEquals(transition.getOffsetBefore().getTotalSeconds(),
+                    DateUtils.getShanghaiZoneOffsetTotalSeconds(epochSecond - 1),
+                    "before " + transition.getInstant());
+            assertEquals(transition.getOffsetAfter().getTotalSeconds(),
+                    DateUtils.getShanghaiZoneOffsetTotalSeconds(epochSecond),
+                    "at " + transition.getInstant());
+        }
+    }
+
+    @Test
+    public void shanghaiDst1991ToString() {
+        // 1991 DST start/end: local time must agree with the JDK zone rules
+        assertEquals("1991-04-14 03:30:00+09:00",
+                DateUtils.toString(Instant.parse("1991-04-13T18:30:00Z").toEpochMilli(), true, SHANGHAI_ZONE_ID));
+        assertEquals("1991-09-15 01:30:00+08:00",
+                DateUtils.toString(Instant.parse("1991-09-14T17:30:00Z").toEpochMilli(), true, SHANGHAI_ZONE_ID));
+    }
 }
