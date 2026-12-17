@@ -842,7 +842,7 @@ final class JSONReaderJSONB
                     }
 
                     Object name;
-                    if (supportAutoType && i == 0 && type >= BC_STR_ASCII_FIX_MIN) {
+                    if (supportAutoType && i == 0 && type >= BC_STR_ASCII_FIX_MIN && (type <= BC_STR_UTF8 || type == BC_SYMBOL)) {
                         long hash = readFieldNameHashCode();
                         if (hash == ObjectReader.HASH_TYPE) {
                             readValueHashCode();
