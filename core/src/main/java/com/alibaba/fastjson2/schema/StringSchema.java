@@ -152,11 +152,11 @@ public final class StringSchema
             if (minLength >= 0 || maxLength >= 0) {
                 int count = str.codePointCount(0, str.length());
                 if (minLength >= 0 && count < minLength) {
-                    return new ValidateResult(false, "minLength not match, expect >= %s, but %s", minLength, str.length());
+                    return new ValidateResult(false, "minLength not match, expect >= %s, but %s", minLength, count);
                 }
 
                 if (maxLength >= 0 && count > maxLength) {
-                    return new ValidateResult(false, "maxLength not match, expect <= %s, but %s", maxLength, str.length());
+                    return new ValidateResult(false, "maxLength not match, expect <= %s, but %s", maxLength, count);
                 }
             }
 
