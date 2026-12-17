@@ -310,9 +310,11 @@ public class FieldWriterObject<T>
         JSONWriter.Context context = jsonWriter.context;
         long oldFeatures = context.getFeatures();
         context.setFeatures(this.features | oldFeatures);
-        boolean result = writeInternal(jsonWriter, object);
-        context.setFeatures(oldFeatures);
-        return result;
+        try {
+            return writeInternal(jsonWriter, object);
+        } finally {
+            context.setFeatures(oldFeatures);
+        }
     }
 
     private boolean writeInternal(JSONWriter jsonWriter, T object) {
