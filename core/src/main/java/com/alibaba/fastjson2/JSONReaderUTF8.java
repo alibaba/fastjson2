@@ -4480,9 +4480,10 @@ class JSONReaderUTF8
             str = new String(bytes, this.offset, offset - this.offset, UTF_8);
         }
 
-        int ch = bytes[++offset];
+        ++offset;
+        int ch = offset >= end ? EOI : bytes[offset];
         while (ch <= ' ' && ((1L << ch) & SPACE) != 0) {
-            ch = bytes[++offset];
+            ch = ++offset >= end ? EOI : bytes[offset];
         }
 
         this.comma = ch == ',';

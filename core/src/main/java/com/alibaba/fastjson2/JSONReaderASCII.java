@@ -1386,9 +1386,10 @@ final class JSONReaderASCII
             }
         }
 
-        int ch = bytes[++offset];
+        ++offset;
+        int ch = offset >= end ? EOI : bytes[offset];
         while (ch > 0 && ch <= ' ' && ((1L << ch) & SPACE) != 0) {
-            ch = bytes[++offset];
+            ch = ++offset >= end ? EOI : bytes[offset];
         }
 
         this.offset = offset + 1;
