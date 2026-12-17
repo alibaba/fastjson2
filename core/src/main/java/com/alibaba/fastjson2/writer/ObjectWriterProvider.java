@@ -83,6 +83,7 @@ public class ObjectWriterProvider
     PropertyNamingStrategy namingStrategy;
 
     boolean disableReferenceDetect = JSONFactory.isDisableReferenceDetect();
+    boolean disableListReferenceDetect;
     boolean disableArrayMapping = JSONFactory.isDisableArrayMapping();
     boolean disableJSONB = JSONFactory.isDisableJSONB();
     boolean disableAutoType = JSONFactory.isDisableAutoType();
@@ -1029,6 +1030,17 @@ public class ObjectWriterProvider
     }
 
     /**
+     * Checks whether reference detection is disabled for the specified {@link java.util.Collection}
+     * type under this provider's configuration.
+     *
+     * @param clazz the class to check
+     * @return true if collection reference detection is disabled for the class, false otherwise
+     */
+    public boolean isDisableListReferenceDetect(Class<?> clazz) {
+        return disableListReferenceDetect && Collection.class.isAssignableFrom(clazz);
+    }
+
+    /**
      * Clears all cached ObjectWriters and mixin mappings.
      *
      * @since 2.0.53
@@ -1145,6 +1157,15 @@ public class ObjectWriterProvider
     }
 
     /**
+     * Checks whether reference detection is disabled for {@link java.util.Collection} values.
+     *
+     * @return true if collection reference detection is disabled, false otherwise
+     */
+    public boolean isDisableListReferenceDetect() {
+        return disableListReferenceDetect;
+    }
+
+    /**
      * Checks if auto-type support is disabled.
      *
      * @return true if auto-type support is disabled, false otherwise
@@ -1178,6 +1199,16 @@ public class ObjectWriterProvider
      */
     public void setDisableReferenceDetect(boolean disableReferenceDetect) {
         this.disableReferenceDetect = disableReferenceDetect;
+    }
+
+    /**
+     * Sets whether reference detection is disabled for {@link java.util.Collection} values.
+     * The default is {@code false}.
+     *
+     * @param disableListReferenceDetect true to disable collection reference detection, false to enable it
+     */
+    public void setDisableListReferenceDetect(boolean disableListReferenceDetect) {
+        this.disableListReferenceDetect = disableListReferenceDetect;
     }
 
     /**

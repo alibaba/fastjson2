@@ -241,6 +241,10 @@ public abstract class JSONWriter
 
         this.path = new Path(this.path, name);
 
+        if (context.provider.isDisableListReferenceDetect(object.getClass())) {
+            return null;
+        }
+
         Path previous;
         if (object == rootObject) {
             previous = Path.ROOT;
@@ -273,6 +277,10 @@ public abstract class JSONWriter
         this.path = this.path == Path.ROOT
                 ? fieldWriter.getRootParentPath()
                 : fieldWriter.getPath(path);
+
+        if (context.provider.isDisableListReferenceDetect(object.getClass())) {
+            return null;
+        }
 
         Path previous;
         if (object == rootObject) {
@@ -312,6 +320,10 @@ public abstract class JSONWriter
         this.path = this.path == Path.ROOT
                 ? fieldWriter.getRootParentPath()
                 : fieldWriter.getPath(path);
+
+        if (context.provider.isDisableListReferenceDetect(object.getClass())) {
+            return null;
+        }
 
         Path previous;
         if (object == rootObject) {
@@ -399,6 +411,10 @@ public abstract class JSONWriter
                 : index == 1
                 ? (path.child1 != null ? path.child1 : (path.child1 = new Path(path, index)))
                 : new Path(path, index);
+
+        if (context.provider.isDisableListReferenceDetect(object.getClass())) {
+            return null;
+        }
 
         Path previous;
         if (object == rootObject) {
