@@ -13,6 +13,7 @@ import java.util.Base64;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class Issue7967 {
@@ -233,7 +234,7 @@ public class Issue7967 {
                         JSONReader.Feature.TrimString,
                         JSONReader.Feature.EmptyStringAsNull)
         }) {
-            assertArrayEquals(new byte[0], msg.body);
+            assertNull(msg.body);
             assertEquals("a\"b", msg.tag);
         }
     }
