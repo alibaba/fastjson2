@@ -19,7 +19,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Random;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("util")
@@ -454,6 +456,43 @@ public class CSVWriterTest {
             writer.writeString(StringUtils.repeat('1', 65537)); // java.lang.StringIndexOutOfBoundsException: offset 65535, count 65537, length 65536
         }
     }
+
+    @Test
+    public void writeStringQuoteSpecialChars() throws Exception {
+        StringWriter out = new StringWriter();
+        try (CSVWriter writer = CSVWriter.of(out)) {
+            writer.writeLine("a\nb", "c");
+            writer.writeLine("a\rb", "c");
+            writer.writeLine("a\"b", "c");
+        }
+        assertEquals("\"a\nb\",c\n\"a\rb\",c\n\"a\"\"b\",c\n", out.toString());
+    }
+
+    @Test
+    public void writeStringQuoteSpecialCharsUTF8() throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (CSVWriter writer = CSVWriter.of(out)) {
+            writer.writeLine("a\nb", "c");
+            writer.writeLine("a\rb", "c");
+            writer.writeLine("a\"b", "c");
+        }
+        assertEquals(
+                "\"a\nb\",c\n\"a\rb\",c\n\"a\"\"b\",c\n",
+                new String(out.toByteArray(), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void writeStringLineBreakStaysOneRow() throws Exception {
+        StringWriter out = new StringWriter();
+        try (CSVWriter writer = CSVWriter.of(out)) {
+            writer.writeLine("a\nb", "c");
+        }
+
+        CSVReader reader = CSVReader.of(out.toString().toCharArray());
+        assertArrayEquals(new Object[]{"a\nb", "c"}, reader.readLineValues());
+        assertNull(reader.readLineValues());
+    }
+
     public static class Bean {
         public int id;
         public String name;

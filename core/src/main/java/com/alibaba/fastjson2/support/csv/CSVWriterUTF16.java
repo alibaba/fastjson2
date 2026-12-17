@@ -90,9 +90,10 @@ final class CSVWriterUTF16
 
         final int len = str.length();
         int escapeCount = 0;
-        boolean comma = false;
+        boolean quote = false;
 
         if (str.charAt(0) == '"') {
+            quote = true;
             for (int i = 0; i < len; i++) {
                 char ch = str.charAt(i);
                 if (ch == '"') {
@@ -102,18 +103,16 @@ final class CSVWriterUTF16
         } else {
             for (int i = 0; i < len; i++) {
                 char ch = str.charAt(i);
-                if (ch == ',') {
-                    comma = true;
-                } else if (ch == '"' || ch == '\n' || ch == '\r') {
+                if (ch == '"') {
+                    quote = true;
                     escapeCount++;
+                } else if (ch == ',' || ch == '\n' || ch == '\r') {
+                    quote = true;
                 }
-            }
-            if (!comma) {
-                escapeCount = 0;
             }
         }
 
-        if (escapeCount == 0 && !comma) {
+        if (!quote) {
             if (len + off >= chars.length) {
                 flush();
                 if (len > chars.length) {
