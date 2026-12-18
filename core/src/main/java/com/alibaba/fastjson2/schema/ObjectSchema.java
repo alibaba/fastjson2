@@ -193,9 +193,15 @@ public final class ObjectSchema
         if (dependentSchemas != null && !dependentSchemas.isEmpty()) {
             this.dependentSchemas = new LinkedHashMap<>(dependentSchemas.size(), 1F);
             this.dependentSchemasHashMapping = new LinkedHashMap<>(dependentSchemas.size(), 1F);
-            Set<String> keys = dependentSchemas.keySet();
-            for (String key : keys) {
-                JSONSchema dependentSchema = dependentSchemas.getObject(key, JSONSchema::of);
+            for (Map.Entry<String, Object> entry : dependentSchemas.entrySet()) {
+                String key = entry.getKey();
+                Object value = entry.getValue();
+                JSONSchema dependentSchema;
+                if (value instanceof Boolean) {
+                    dependentSchema = (Boolean) value ? Any.INSTANCE : Any.NOT_ANY;
+                } else {
+                    dependentSchema = dependentSchemas.getObject(key, JSONSchema::of);
+                }
                 this.dependentSchemas.put(key, dependentSchema);
                 this.dependentSchemasHashMapping.put(Fnv.hashCode64(key), dependentSchema);
             }
