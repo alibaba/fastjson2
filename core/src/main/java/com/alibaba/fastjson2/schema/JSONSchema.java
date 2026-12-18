@@ -499,6 +499,7 @@ public abstract class JSONSchema {
             }
 
             if (input.containsKey("properties")
+                    || input.containsKey("dependentRequired")
                     || input.containsKey("dependentSchemas")
                     || input.containsKey("if")
                     || input.containsKey("required")
