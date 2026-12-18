@@ -595,7 +595,7 @@ public abstract class StreamReader<T> {
         private T next() {
             if (csvReader != null) {
                 Object[] objects = csvReader.readLineValues();
-                if (clazz != null & !clazz.isAssignableFrom(objects.getClass())) {
+                if (clazz != null && !clazz.isAssignableFrom(objects.getClass())) {
                     throw new ClassCastException(String.format("%s can not cast to %s", objects.getClass(), clazz));
                 }
                 return (T) objects;
@@ -620,3 +620,4 @@ public abstract class StreamReader<T> {
         }
     }
 }
+
