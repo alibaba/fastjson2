@@ -6,6 +6,7 @@ import com.alibaba.fastjson2.JSONWriter;
 import com.alibaba.fastjson2.annotation.JSONField;
 import com.alibaba.fastjson2.writer.ObjectWriter;
 import com.alibaba.fastjson2.writer.ObjectWriterCreator;
+import com.alibaba.fastjson2.writer.ObjectWriterCreatorASM;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -16,11 +17,13 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
 import static com.alibaba.fastjson2.JSONWriter.Feature.BeanToArray;
 import static com.alibaba.fastjson2.JSONWriter.Feature.WriteNonStringValueAsString;
+import static com.alibaba.fastjson2.JSONWriter.Feature.WriteNullListAsEmpty;
 import static com.alibaba.fastjson2.JSONWriter.Feature.WriteNullNumberAsZero;
 import static com.fasterxml.jackson.annotation.JsonFormat.Shape.NUMBER;
 import static com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING;
@@ -279,7 +282,52 @@ public class Issue7734 {
     public static class Plain {
         public Double d = 1.5;
         public float f = 2.5F;
-        public Float missing;
+        public Float optional;
+    }
+
+    @Test
+    public void jsonbQuotingPreservesOtherFields() {
+        ObjectWriter<MixedDefaults> writer = ObjectWriterCreatorASM.INSTANCE.createObjectWriter(MixedDefaults.class);
+        MixedDefaults bean = new MixedDefaults();
+        try (JSONWriter plain = JSONWriter.ofJSONB(BeanToArray, WriteNullListAsEmpty);
+                JSONWriter quoted = JSONWriter.ofJSONB(BeanToArray, WriteNullListAsEmpty, WriteNonStringValueAsString)) {
+            writer.write(plain, bean, null, null, 0);
+            writer.write(quoted, bean, null, null, 0);
+            assertEquals(Arrays.asList(1.5, (byte) 6, 0, (short) 7, Collections.emptyList()), JSONB.parseArray(plain.getBytes()));
+            assertEquals(Arrays.asList("1.5", (byte) 6, 0, (short) 7, Collections.emptyList()), JSONB.parseArray(quoted.getBytes()));
+        }
+    }
+
+    public static class MixedDefaults {
+        public double amount = 1.5;
+        public byte code = 6;
+
+        @JSONField(serializeFeatures = WriteNullNumberAsZero)
+        public Integer count;
+
+        public short quantity = 7;
+        public List<String> tags;
+    }
+
+    @Test
+    public void jsonbQuotedListItems() {
+        Plain item = new Plain();
+        item.d = -Double.MIN_NORMAL;
+        item.f = -Float.MAX_VALUE;
+        item.optional = 3.5F;
+        Rows bean = new Rows();
+        bean.rows = Collections.nCopies(512, item);
+        ObjectWriter<Rows> writer = ObjectWriterCreatorASM.INSTANCE.createObjectWriter(Rows.class);
+        try (JSONWriter quoted = JSONWriter.ofJSONB(BeanToArray, WriteNonStringValueAsString)) {
+            writer.write(quoted, bean, null, null, 0);
+            List<String> row = Arrays.asList(item.d.toString(), Float.toString(item.f), "3.5");
+            List<List<String>> expected = Collections.nCopies(bean.rows.size(), row);
+            assertArrayEquals(JSONB.toBytes(Collections.singletonList(expected)), quoted.getBytes());
+        }
+    }
+
+    public static class Rows {
+        public List<Plain> rows;
     }
 
     @ParameterizedTest
@@ -330,9 +378,9 @@ public class Issue7734 {
             writer.write(binary, bean, null, null, 0);
             writer.write(quoted, bean, null, null, 0);
             writer.write(text, bean, null, null, 0);
-            assertEquals(Arrays.asList("1.5", "6", "7", "8", "10"), JSONB.parseArray(binary.getBytes()));
+            assertEquals(Arrays.asList("1.5", "6", "7", "8", "10", "11"), JSONB.parseArray(binary.getBytes()));
             assertArrayEquals(binary.getBytes(), quoted.getBytes());
-            assertEquals("[\"1.5\",\"6\",\"7\",\"8\",\"10\"]", text.toString());
+            assertEquals("[\"1.5\",\"6\",\"7\",\"8\",\"10\",\"11\"]", text.toString());
         }
     }
 
@@ -351,5 +399,10 @@ public class Issue7734 {
 
         @JsonFormat(shape = STRING)
         public short quantity = 10;
+
+        @JSONField(serializeFeatures = WriteNonStringValueAsString)
+        public int getTotal() {
+            return 11;
+        }
     }
 }
