@@ -103,6 +103,12 @@ class JSONPathSingle
 
     @Override
     public String extractScalar(JSONReader jsonReader) {
+        if (segment instanceof JSONPathSegment.MinSegment
+                || segment instanceof JSONPathSegment.MaxSegment
+                || segment instanceof JSONPathSegment.SumSegment) {
+            return JSON.toJSONString(extract(jsonReader));
+        }
+
         Context context = new Context(this, null, segment, null, 0);
         segment.accept(jsonReader, context);
         return JSON.toJSONString(context.value);
