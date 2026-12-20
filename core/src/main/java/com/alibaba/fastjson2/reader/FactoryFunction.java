@@ -1,8 +1,8 @@
 package com.alibaba.fastjson2.reader;
 
 import com.alibaba.fastjson2.JSONException;
-import com.alibaba.fastjson2.support.LambdaMiscCodec;
 import com.alibaba.fastjson2.util.Fnv;
+import com.alibaba.fastjson2.util.LambdaMiscCodec;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;

@@ -1,4 +1,4 @@
-package com.alibaba.fastjson2.support;
+package com.alibaba.fastjson2.util;
 
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.commons.lang3.tuple.Pair;
