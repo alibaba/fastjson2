@@ -4763,7 +4763,7 @@ final class JSONReaderJSONB
                     }
                     break;
             }
-            throw new JSONException("TODO : " + len + ", " + readString());
+            throw new JSONException(info("illegal LocalDate string of length " + len + ": '" + readString() + "'"));
         }
 
         if (type == BC_STR_UTF8 || type == BC_STR_ASCII) {
@@ -4874,7 +4874,7 @@ final class JSONReaderJSONB
                     break;
             }
 
-            throw new JSONException("TODO : " + len + ", " + readString());
+            throw new JSONException(info("illegal LocalDateTime string of length " + len + ": '" + readString() + "'"));
         }
 
         throw notSupportType((byte) type);
