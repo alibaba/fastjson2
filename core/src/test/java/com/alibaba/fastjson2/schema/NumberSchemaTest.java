@@ -136,4 +136,14 @@ public class NumberSchemaTest {
         JSONSchema decimalMaximum = JSONSchema.of(JSONObject.of("type", "number", "maximum", new BigDecimal("0.1")));
         assertTrue(decimalMaximum.isValid(0.1));
     }
+
+    @Test
+    public void nonFiniteExclusiveBounds() {
+        BigDecimal huge = new BigDecimal("1e400");
+        JSONSchema maximum = JSONSchema.of(JSONObject.of("type", "number", "exclusiveMaximum", huge));
+        assertFalse(maximum.isValid(Double.POSITIVE_INFINITY));
+
+        JSONSchema minimum = JSONSchema.of(JSONObject.of("type", "number", "exclusiveMinimum", huge.negate()));
+        assertFalse(minimum.isValid(Double.NEGATIVE_INFINITY));
+    }
 }
