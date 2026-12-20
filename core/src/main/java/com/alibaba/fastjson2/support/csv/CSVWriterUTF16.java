@@ -114,19 +114,7 @@ final class CSVWriterUTF16
         }
 
         if (escapeCount == 0 && !comma) {
-            if (len + off >= chars.length) {
-                flush();
-                if (len > chars.length) {
-                    try {
-                        out.write(str);
-                    } catch (IOException e) {
-                        throw new JSONException("write csv error", e);
-                    }
-                    return;
-                }
-            }
-            str.getChars(0, len, chars, off);
-            off += len;
+            writeRaw(str);
             return;
         }
 
@@ -194,13 +182,7 @@ final class CSVWriterUTF16
             return;
         }
 
-        String str = value.toString();
-        int strlen = str.length();
-
-        checkCapacity(24);
-
-        str.getChars(0, strlen, chars, off);
-        off += strlen;
+        writeRaw(value.toString());
     }
 
     public void writeDecimal(long unscaledVal, int scale) {
@@ -259,10 +241,20 @@ final class CSVWriterUTF16
         if (str == null || str.isEmpty()) {
             return;
         }
-        checkCapacity(str.length());
-
-        str.getChars(0, str.length(), this.chars, off);
-        off += str.length();
+        int len = str.length();
+        if (len + off >= chars.length) {
+            flush();
+            if (len > chars.length) {
+                try {
+                    out.write(str);
+                } catch (IOException e) {
+                    throw new JSONException("write csv error", e);
+                }
+                return;
+            }
+        }
+        str.getChars(0, len, chars, off);
+        off += len;
     }
 
     void checkCapacity(int incr) {

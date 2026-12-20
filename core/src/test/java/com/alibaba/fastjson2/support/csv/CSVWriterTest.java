@@ -89,6 +89,26 @@ public class CSVWriterTest {
     }
 
     @Test
+    public void writeHighPrecisionNumbers() throws IOException {
+        String prefix = StringUtils.repeat('x', 512 * 1024 - 31);
+        BigDecimal decimal = new BigDecimal("123456789012345678901234567890123456.78");
+        BigInteger large = BigInteger.TEN.pow(512 * 1024);
+        String expected = prefix + "," + decimal + ",end\n" + large + "," + large + ",end\n";
+
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        StringWriter chars = new StringWriter();
+        try (CSVWriter utf8 = CSVWriter.of(bytes);
+                CSVWriter utf16 = CSVWriter.of(chars)) {
+            for (CSVWriter writer : Arrays.asList(utf8, utf16)) {
+                writer.writeLine(prefix, decimal, "end");
+                writer.writeLine(new BigDecimal(large), large, "end");
+            }
+        }
+        assertEquals(expected, bytes.toString(StandardCharsets.UTF_8.name()));
+        assertEquals(expected, chars.toString());
+    }
+
+    @Test
     public void writeDecimal1() {
         CSVWriter writer = CSVWriter.of();
         writer.writeDecimal(12345, 2);
