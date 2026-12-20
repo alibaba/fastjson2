@@ -1,8 +1,10 @@
 package com.alibaba.fastjson2.jsonpath;
 
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONB;
 import com.alibaba.fastjson2.JSONPath;
 import com.alibaba.fastjson2.JSONReader;
+import com.alibaba.fastjson2.JSONWriter;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -56,6 +58,19 @@ public class JSONPath_18 {
     public void test2() {
         Object object = new Object();
         assertSame(object, JSONPath.of("$").eval(object));
+    }
+
+    @Test
+    public void testValuesRoot() {
+        String json = "{\"a\":1,\"b\":null,\"c\":{}}";
+        JSONPath path = JSONPath.of("$.values()");
+        assertEquals("[1,null,{}]", path.extractScalar(JSONReader.of(json)));
+        byte[] jsonb = JSONB.toBytes(JSON.parse(json), JSONWriter.Feature.WriteNulls);
+        assertEquals("[1,null,{}]", path.extractScalar(JSONReader.ofJSONB(jsonb)));
+
+        String empty = "{}";
+        assertEquals("[]", path.extractScalar(JSONReader.of(empty)));
+        assertEquals("[]", path.extractScalar(JSONReader.ofJSONB(JSONB.toBytes(JSON.parse(empty)))));
     }
 
     @Test

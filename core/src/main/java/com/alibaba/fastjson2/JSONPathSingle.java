@@ -105,7 +105,8 @@ class JSONPathSingle
     public String extractScalar(JSONReader jsonReader) {
         if (segment instanceof JSONPathSegment.MinSegment
                 || segment instanceof JSONPathSegment.MaxSegment
-                || segment instanceof JSONPathSegment.SumSegment) {
+                || segment instanceof JSONPathSegment.SumSegment
+                || segment instanceof JSONPathSegment.ValuesSegment) {
             return JSON.toJSONString(extract(jsonReader));
         }
 
