@@ -1,5 +1,6 @@
 package com.alibaba.fastjson2.support.csv;
 
+import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.reader.ByteArrayValueConsumer;
 import com.alibaba.fastjson2.reader.CharArrayValueConsumer;
 import com.alibaba.fastjson2.util.DateUtils;
@@ -20,6 +21,8 @@ import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("util")
@@ -106,6 +109,23 @@ public class CSVWriterTest {
         }
         assertEquals(expected, bytes.toString(StandardCharsets.UTF_8.name()));
         assertEquals(expected, chars.toString());
+    }
+
+    @Test
+    public void writeOversizedDecimalPreservesFailure() throws IOException {
+        IOException failure = new IOException("write failed");
+        Writer out = new BufferedWriter(new StringWriter()) {
+            @Override
+            public void write(String str) throws IOException {
+                throw failure;
+            }
+        };
+
+        BigDecimal value = new BigDecimal(BigInteger.TEN.pow(512 * 1024));
+        try (CSVWriter writer = CSVWriter.of(out)) {
+            JSONException error = assertThrows(JSONException.class, () -> writer.writeDecimal(value));
+            assertSame(failure, error.getCause());
+        }
     }
 
     @Test
