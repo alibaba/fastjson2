@@ -146,6 +146,7 @@ final class CSVWriterUTF16
                 chars[off++] = ch;
             }
             if (off >= max) {
+                this.off = off;
                 flush();
                 off = this.off;
             }
