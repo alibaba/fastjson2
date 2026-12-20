@@ -7,6 +7,8 @@ import java.math.BigInteger;
 
 public final class NumberSchema
         extends JSONSchema {
+    private static final long MAX_EXACT_DOUBLE_INTEGER = 1L << 53;
+
     final BigDecimal minimum;
     final long minimumLongValue;
     final boolean exclusiveMinimum;
@@ -228,30 +230,12 @@ public final class NumberSchema
 
     @Override
     protected ValidateResult validateInternal(double value) {
-        if (minimum != null) {
-            if (minimumLongValue != Long.MIN_VALUE) {
-                if (exclusiveMinimum ? value <= minimumLongValue : value < minimumLongValue) {
-                    return new ValidateResult(false, exclusiveMinimum ? "exclusiveMinimum not match, expect > %s, but %s" : "minimum not match, expect >= %s, but %s", minimum, value);
-                }
-            } else {
-                double minimumDoubleValue = minimum.doubleValue();
-                if (exclusiveMinimum ? value <= minimumDoubleValue : value < minimumDoubleValue) {
-                    return new ValidateResult(false, exclusiveMinimum ? "exclusiveMinimum not match, expect > %s, but %s" : "minimum not match, expect >= %s, but %s", minimum, value);
-                }
-            }
+        if (minimum != null && boundMismatch(value, minimum, minimumLongValue, exclusiveMinimum, true)) {
+            return new ValidateResult(false, exclusiveMinimum ? "exclusiveMinimum not match, expect > %s, but %s" : "minimum not match, expect >= %s, but %s", minimum, value);
         }
 
-        if (maximum != null) {
-            if (maximumLongValue != Long.MIN_VALUE) {
-                if (exclusiveMaximum ? value >= maximumLongValue : value > maximumLongValue) {
-                    return new ValidateResult(false, exclusiveMaximum ? "exclusiveMaximum not match, expect < %s, but %s" : "maximum not match, expect <= %s, but %s", maximum, value);
-                }
-            } else {
-                double maximumDoubleValue = maximum.doubleValue();
-                if (exclusiveMaximum ? value >= maximumDoubleValue : value > maximumDoubleValue) {
-                    return new ValidateResult(false, exclusiveMaximum ? "exclusiveMaximum not match, expect < %s, but %s" : "maximum not match, expect <= %s, but %s", maximum, value);
-                }
-            }
+        if (maximum != null && boundMismatch(value, maximum, maximumLongValue, exclusiveMaximum, false)) {
+            return new ValidateResult(false, exclusiveMaximum ? "exclusiveMaximum not match, expect < %s, but %s" : "maximum not match, expect <= %s, but %s", maximum, value);
         }
 
         if (multipleOf != null) {
@@ -267,6 +251,26 @@ public final class NumberSchema
             }
         }
         return SUCCESS;
+    }
+
+    private static boolean boundMismatch(double value, BigDecimal bound, long longBound, boolean exclusive, boolean minimum) {
+        double doubleBound = longBound != Long.MIN_VALUE ? longBound : bound.doubleValue();
+        if (value != doubleBound) {
+            return minimum ? value < doubleBound : value > doubleBound;
+        }
+
+        // Long.MIN_VALUE also marks decimal bounds that cannot be represented as a long.
+        if (Double.isFinite(value) && (longBound < -MAX_EXACT_DOUBLE_INTEGER || longBound > MAX_EXACT_DOUBLE_INTEGER)) {
+            // Large finite doubles represent integers, but their shortest decimal text can round those integers.
+            BigDecimal decimalValue = Math.abs(value) >= MAX_EXACT_DOUBLE_INTEGER
+                    ? new BigDecimal(value)
+                    : BigDecimal.valueOf(value);
+            int comparison = decimalValue.compareTo(bound);
+            if (comparison != 0) {
+                return minimum ? comparison < 0 : comparison > 0;
+            }
+        }
+        return exclusive;
     }
 
     @Override
