@@ -918,7 +918,7 @@ abstract class JSONPathSegment {
             if (object instanceof Map) {
                 Map map = (Map) object;
                 for (String name : names) {
-                    if (map.remove(name) != null) {
+                    if (map.keySet().remove(name)) {
                         removeCount++;
                     }
                 }
