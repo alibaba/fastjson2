@@ -274,6 +274,42 @@ public class FieldWriterObject<T>
                 valueClass, valueClass, jsonWriter.getFeatures() | JSONWriter.Feature.BeanToArray.mask);
     }
 
+    /**
+     * Resolves the writer for a non-null field value, priming the memoized pair on first use.
+     * The value class is stored with CAS before the writer so the two can never end up
+     * permanently mismatched when threads prime different value classes; both stores are
+     * skipped on the sorted variant. A matching value class with an empty writer slot (CAS
+     * window, or a creation-time preset without a writer) is resolved and backfilled instead
+     * of throwing.
+     */
+    private ObjectWriter resolveValueWriter(JSONWriter jsonWriter, Class<?> valueClass) {
+        ObjectWriter valueWriter;
+        final Class initValueClass = this.initValueClass;
+        if (initValueClass == null) {
+            valueWriter = jsonWriter.getObjectWriter(valueClass);
+            if (!ObjectWriterProvider.isFieldNamesSorted(this.features | jsonWriter.getFeatures())) {
+                // the field write and the CAS are skipped as a pair on the sorted variant
+                if (initValueClassUpdater.compareAndSet(this, null, valueClass)) {
+                    initObjectWriterUpdater.compareAndSet(this, null, valueWriter);
+                }
+            }
+        } else if (initValueClass == valueClass) {
+            valueWriter = initObjectWriter;
+            if (valueWriter == null) {
+                valueWriter = jsonWriter.getObjectWriter(valueClass);
+                if (!ObjectWriterProvider.isFieldNamesSorted(this.features | jsonWriter.getFeatures())) {
+                    initObjectWriterUpdater.compareAndSet(this, null, valueWriter);
+                }
+            }
+        } else {
+            valueWriter = jsonWriter.getObjectWriter(valueClass);
+        }
+        if (valueWriter == null) {
+            throw new JSONException("get value writer error, valueType : " + valueClass);
+        }
+        return valueWriter;
+    }
+
     @Override
     public void writeEnumJSONB(JSONWriter jsonWriter, Enum e) {
         if (e == null) {
@@ -283,24 +319,7 @@ public class FieldWriterObject<T>
         writeFieldName(jsonWriter);
 
         Class<?> valueClass = e.getClass();
-        ObjectWriter valueWriter;
-        if (initValueClass == null) {
-            valueWriter = jsonWriter.getObjectWriter(valueClass);
-            if (!ObjectWriterProvider.isFieldNamesSorted(this.features | jsonWriter.getFeatures())) {
-                // the field write and the CAS are skipped as a pair on the sorted variant
-                initValueClass = valueClass;
-                initObjectWriterUpdater.compareAndSet(this, null, valueWriter);
-            }
-        } else {
-            if (initValueClass == valueClass) {
-                valueWriter = initObjectWriter;
-            } else {
-                valueWriter = jsonWriter.getObjectWriter(valueClass);
-            }
-        }
-        if (valueWriter == null) {
-            throw new JSONException("get value writer error, valueType : " + valueClass);
-        }
+        ObjectWriter valueWriter = resolveValueWriter(jsonWriter, valueClass);
 
         valueWriter.writeJSONB(jsonWriter, e, fieldName, fieldType, this.features);
     }
@@ -521,24 +540,7 @@ public class FieldWriterObject<T>
         }
 
         Class<?> valueClass = value.getClass();
-        ObjectWriter valueWriter;
-        if (initValueClass == null) {
-            valueWriter = jsonWriter.getObjectWriter(valueClass);
-            if (!ObjectWriterProvider.isFieldNamesSorted(this.features | jsonWriter.getFeatures())) {
-                // the field write and the CAS are skipped as a pair on the sorted variant
-                initValueClass = valueClass;
-                initObjectWriterUpdater.compareAndSet(this, null, valueWriter);
-            }
-        } else {
-            if (initValueClass == valueClass) {
-                valueWriter = initObjectWriter;
-            } else {
-                valueWriter = jsonWriter.getObjectWriter(valueClass);
-            }
-        }
-        if (valueWriter == null) {
-            throw new JSONException("get value writer error, valueType : " + valueClass);
-        }
+        ObjectWriter valueWriter = resolveValueWriter(jsonWriter, valueClass);
 
         boolean refDetect = jsonWriter.isRefDetect() && !ObjectWriterProvider.isNotReferenceDetect(valueClass);
 
