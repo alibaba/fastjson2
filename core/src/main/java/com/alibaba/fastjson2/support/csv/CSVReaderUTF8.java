@@ -191,6 +191,9 @@ final class CSVReaderUTF8<T>
             this.lineEnd = lineSeparatorIndex != off && buf[lineSeparatorIndex - 1] == '\r'
                     ? lineSeparatorIndex - 1
                     : lineSeparatorIndex;
+            if (lineEnd > lineStart || (features & Feature.IgnoreEmptyLine.mask) == 0) {
+                rowCount++;
+            }
             this.off = lineSeparatorIndex + 1;
             return true;
         }
