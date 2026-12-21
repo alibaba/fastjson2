@@ -23,6 +23,9 @@ public class CSVReaderTrailingEmptyFieldTest {
         assertLine("\"\"\n", "");
         assertLine("a,,b\n", "a", "", "b");
         assertLine("a\n", "a");
+        assertLine("\"a\"\n", "a");
+        assertLine("a,\"b\"\n", "a", "b");
+        assertArrayEquals(new String[0], CSVReader.of(new byte[]{'\n'}).readLine());
     }
 
     @Test
@@ -56,6 +59,8 @@ public class CSVReaderTrailingEmptyFieldTest {
         assertCallbacks("a,\"\"\n", "0:a", "1:");
         assertCallbacks("\"\"\n", "0:");
         assertCallbacks("a\n", "0:a");
+        assertCallbacks("\"a\"\n", "0:a");
+        assertCallbacks("a,\"b\"\n", "0:a", "1:b");
         assertCallbacks("\n");
     }
 
