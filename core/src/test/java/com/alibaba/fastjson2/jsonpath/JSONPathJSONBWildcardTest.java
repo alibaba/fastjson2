@@ -2,12 +2,14 @@ package com.alibaba.fastjson2.jsonpath;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONB;
+import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONPath;
 import com.alibaba.fastjson2.JSONReader;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @Tag("jsonpath")
 public class JSONPathJSONBWildcardTest {
@@ -33,6 +35,13 @@ public class JSONPathJSONBWildcardTest {
     public void followingSegment() {
         assertExtraction("[{\"id\":1},{\"id\":2}]", "$[*].id");
         assertExtraction("{\"items\":[{\"id\":1},{\"id\":2}]}", "$.items[*].id");
+    }
+
+    @Test
+    public void nonArrayValue() {
+        assertExtraction("{\"id\":1,\"name\":\"a\"}", "$.*");
+        JSONPath jsonPath = JSONPath.of("$[*]");
+        assertThrows(JSONException.class, () -> jsonPath.extract(JSONReader.ofJSONB(JSONB.toBytes(1))));
     }
 
     private static void assertExtraction(String json, String path) {
