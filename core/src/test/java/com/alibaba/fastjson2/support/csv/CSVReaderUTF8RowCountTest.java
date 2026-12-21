@@ -3,6 +3,7 @@ package com.alibaba.fastjson2.support.csv;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
+import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -21,7 +22,9 @@ public class CSVReaderUTF8RowCountTest {
         try (CSVReader<?> reader = CSVReader.of(bytes("a,b\r\nc,d"))) {
             assertTwoRows(reader);
         }
-        try (CSVReader<?> reader = CSVReader.of(new ByteArrayInputStream(bytes("a,b\r\nc,d")))) {
+        // The InputStream factory selects the UTF-16 reader on JDK 8.
+        try (CSVReader<?> reader = new CSVReaderUTF8<>(
+                new ByteArrayInputStream(bytes("a,b\r\nc,d")), StandardCharsets.UTF_8, new Type[0])) {
             assertTwoRows(reader);
         }
     }
