@@ -1184,8 +1184,13 @@ abstract class JSONPathSegment {
                     return;
                 }
 
-                if (jsonReader.isArray() && context.next != null) {
-                    // skip
+                if (jsonReader.isArray()) {
+                    if (context.next != null) {
+                        // skip
+                        return;
+                    }
+                    context.value = jsonReader.readArray();
+                    context.eval = true;
                     return;
                 }
 
