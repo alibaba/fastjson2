@@ -2,8 +2,8 @@ package com.alibaba.fastjson2.support.money;
 
 import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.reader.*;
-import com.alibaba.fastjson2.support.LambdaMiscCodec;
 import com.alibaba.fastjson2.util.JDKUtils;
+import com.alibaba.fastjson2.util.LambdaMiscCodec;
 import com.alibaba.fastjson2.util.TypeUtils;
 import com.alibaba.fastjson2.writer.*;
 

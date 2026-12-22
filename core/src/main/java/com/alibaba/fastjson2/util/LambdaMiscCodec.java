@@ -1,9 +1,8 @@
-package com.alibaba.fastjson2.support;
+package com.alibaba.fastjson2.util;
 
 import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.reader.ObjectReader;
 import com.alibaba.fastjson2.reader.ObjectReaders;
-import com.alibaba.fastjson2.util.JDKUtils;
 import com.alibaba.fastjson2.writer.ObjectWriter;
 import com.alibaba.fastjson2.writer.ObjectWriters;
 
