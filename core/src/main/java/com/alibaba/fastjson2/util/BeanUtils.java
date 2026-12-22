@@ -13,6 +13,7 @@ import java.io.Serializable;
 import java.lang.annotation.Annotation;
 import java.lang.annotation.Inherited;
 import java.lang.reflect.*;
+import java.time.temporal.TemporalAccessor;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -2911,6 +2912,33 @@ public abstract class BeanUtils {
     }
 
     public static void processJacksonJsonFormat(FieldInfo fieldInfo, Annotation annotation) {
+        processJacksonJsonFormat(fieldInfo, annotation, null);
+    }
+
+    private static boolean isNumericType(Class<?> fieldClass) {
+        return fieldClass != null && (
+                fieldClass.isPrimitive()
+                        ? fieldClass != boolean.class && fieldClass != char.class && fieldClass != void.class
+                        : Number.class.isAssignableFrom(fieldClass));
+    }
+
+    /**
+     * A null field format inherits the bean format. An empty one explicitly disables inheritance.
+     */
+    public static String getFieldFormat(String fieldFormat, String beanFormat, Class<?> fieldClass) {
+        if (beanFormat != null && "string".equals(fieldFormat)
+                && (Date.class.isAssignableFrom(fieldClass)
+                || Calendar.class.isAssignableFrom(fieldClass)
+                || TemporalAccessor.class.isAssignableFrom(fieldClass))) {
+            return beanFormat;
+        }
+        if (fieldFormat != null) {
+            return fieldFormat.isEmpty() ? null : fieldFormat;
+        }
+        return "millis".equals(beanFormat) && isNumericType(fieldClass) ? null : beanFormat;
+    }
+
+    public static void processJacksonJsonFormat(FieldInfo fieldInfo, Annotation annotation, Class<?> fieldClass) {
         Class<? extends Annotation> annotationClass = annotation.getClass();
         final String[] jsonFormatValues = new String[3]; // 0:pattern; 1:shape; 2:locale
         BeanUtils.annotationMethods(annotationClass, m -> {
@@ -2945,7 +2973,7 @@ public abstract class BeanUtils {
         if ("STRING".equals(jsonFormatValues[1]) && fieldInfo.format == null) {
             fieldInfo.format = "string";
         } else if ("NUMBER".equals(jsonFormatValues[1])) {
-            fieldInfo.format = "millis";
+            fieldInfo.format = isNumericType(fieldClass) ? "" : "millis";
         }
 
         if (!jsonFormatValues[2].isEmpty() && !"##default".equals(jsonFormatValues[2])) {

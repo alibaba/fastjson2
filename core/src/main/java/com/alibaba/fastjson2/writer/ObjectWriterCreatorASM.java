@@ -40,6 +40,7 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
     static final String[] INTERFACES = {TYPE_OBJECT_WRITER};
 
     static final String DESC_SYMBOL = desc(SymbolTable.class);
+    private static final int FLOATING_POINT_STRING_CAPACITY = JSONB.IO.stringCapacity(Double.toString(-Double.MIN_NORMAL));
 
     static final String METHOD_DESC_WRITE_VALUE = "(" + DESC_JSON_WRITER + "Ljava/lang/Object;)V";
     static final String METHOD_DESC_WRITE = "(" + DESC_JSON_WRITER + "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/reflect/Type;J)V";
@@ -243,12 +244,11 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
                 BeanUtils.getters(objectClass, mixIn, beanInfo.kotlin, method -> {
                     fieldInfo.init();
                     fieldInfo.features |= writerFieldFeatures;
-                    fieldInfo.format = beanInfo.format;
-
                     provider.getFieldInfo(beanInfo, fieldInfo, objectClass, method);
                     if (fieldInfo.ignore) {
                         return;
                     }
+                    fieldInfo.format = BeanUtils.getFieldFormat(fieldInfo.format, beanInfo.format, method.getReturnType());
 
                     String fieldName = getFieldName(objectClass, provider, beanInfo, record, fieldInfo, method);
 
@@ -1309,6 +1309,23 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
             genGetObject(mwc, fieldWriter, i, OBJECT);
         }
 
+        if (!writeFieldName && isFloatingPoint(fieldWriter)) {
+            Label numeric = new Label();
+            mwc.genIsEnabled(WriteNonStringValueAsString.mask, numeric);
+            if (fieldClass.isPrimitive()) {
+                endFieldValue_ = new Label();
+                mw.invokestatic("java/lang/String", "valueOf", "(" + desc(fieldClass) + ")Ljava/lang/String;");
+            } else {
+                mw.dup();
+                mw.ifnull(numeric);
+                mw.invokevirtual(TYPE_OBJECT, "toString", "()Ljava/lang/String;");
+            }
+            mw.invokestatic(TYPE_JSONB_IO, "writeString", "([BILjava/lang/String;)I", true);
+            mw.istore(OFFSET);
+            mw.goto_(endFieldValue_);
+            mw.visitLabel(numeric);
+        }
+
         String methodName;
         String methodDesc;
         if (fieldClass == boolean.class) {
@@ -1523,7 +1540,6 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
         MethodWriterContext mwc = new MethodWriterContext(provider, objectType, objectFeatures, classNameType, mw, 7, true);
 
         final int OBJECT = 2;
-        final int FIELD_NAME = 3;
         final int FIELD_TYPE = 4;
         final int FIELD_FEATURES = 5;
         final int OFFSET = mwc.var("offset");
@@ -1553,15 +1569,10 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
                 mw.invokevirtual(TYPE_JSON_WRITER, "getOffset", "()I");
                 mw.istore(OFFSET);
 
-                int minCapacity = 6;
                 for (FieldWriterRecord item : group.fieldWriters) {
                     FieldWriter fieldWriter = item.fieldWriter;
-                    Class fieldClass = fieldWriter.fieldClass;
                     if (isFieldVarIndex(mwc, fieldWriter)) {
-                        // save field values to local variants
                         sotreFieldValueToLocalVar(mwc, item.ordinal, fieldWriter, OBJECT, mw);
-                    } else {
-                        minCapacity += fieldCapacity(fieldClass);
                     }
                 }
 
@@ -1570,7 +1581,7 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
                  */
                 mw.aload(JSON_WRITER);
                 mw.iload(OFFSET);
-                mw.visitLdcInsn(minCapacity);
+                genArrayCapacity(mwc, group);
                 mw.iadd();
 
                 fieldValueCapacity(objectFeatures, group.fieldWriters, mwc, mw, FEATURES);
@@ -1618,6 +1629,32 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
 
         mw.return_();
         mw.visitMaxs(mwc.maxVariant + 1, mwc.maxVariant + 1);
+    }
+
+    private void genArrayCapacity(MethodWriterContext mwc, FieldWriterGroup group) {
+        int capacity = 6;
+        int extraForStrings = 0;
+        for (FieldWriterRecord item : group.fieldWriters) {
+            FieldWriter field = item.fieldWriter;
+            if (isFieldVarIndex(mwc, field)) {
+                continue;
+            }
+            int size = fieldCapacity(field.fieldClass);
+            capacity += size;
+            if (isFloatingPoint(field)) {
+                extraForStrings += FLOATING_POINT_STRING_CAPACITY - size;
+            }
+        }
+
+        MethodWriter mw = mwc.mw;
+        mw.visitLdcInsn(capacity);
+        if (extraForStrings != 0) {
+            Label numeric = new Label();
+            mwc.genIsEnabled(WriteNonStringValueAsString.mask, numeric);
+            mw.visitLdcInsn(extraForStrings);
+            mw.iadd();
+            mw.visitLabel(numeric);
+        }
     }
 
     private int fieldCapacity(Class<?> fieldClass) {
@@ -1693,7 +1730,7 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
             gwDate(mwc, fieldWriter, OBJECT, i);
         } else if (fieldWriter instanceof FieldWriterList) {
             gwListJSONB(mwc, fieldWriter, OBJECT, i);
-        } else if (fieldClass.isArray()) {
+        } else if (fieldClass.isArray() || (isFloatingPoint(fieldWriter) && (features & WriteNonStringValueAsString.mask) != 0)) {
             gwObjectA(mwc, fieldWriter, OBJECT, i);
         } else {
             gwObjectJSONB(fieldWriter, OBJECT, mwc, i, beanToArray);
@@ -2280,13 +2317,14 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
                     mw.invokevirtual(TYPE_JSON_WRITER, "writeDecimal", "(Ljava/math/BigDecimal;JLjava/text/DecimalFormat;)V");
                 }
             } else {
+                boolean writeAsString = fieldWriter.isWriteAsString();
                 mw.aload(FIELD_VALUE);
                 if (fieldClass == Double.class) {
                     mw.invokevirtual("java/lang/Double", "doubleValue", "()D");
-                    mw.invokevirtual(TYPE_JSON_WRITER, "writeDouble", "(D)V");
+                    mw.invokevirtual(TYPE_JSON_WRITER, writeAsString ? "writeString" : "writeDouble", "(D)V");
                 } else if (fieldClass == Float.class) {
                     mw.invokevirtual("java/lang/Float", "floatValue", "()F");
-                    mw.invokevirtual(TYPE_JSON_WRITER, "writeFloat", "(F)V");
+                    mw.invokevirtual(TYPE_JSON_WRITER, writeAsString ? "writeString" : "writeFloat", "(F)V");
                 } else {
                     long features = fieldWriter.features;
                     mw.visitLdcInsn(features);
@@ -4663,7 +4701,7 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
             Type fieldType,
             Class<?> fieldClass
     ) {
-        boolean direct = false;
+        FieldWriterGroup directGroup = null;
         List<FieldWriter> fieldWriters = null;
         Class<?> itemClass = TypeUtils.getClass(itemType);
         // bail under the sort bit as under BeanToArray: direct-JIT list writers bake the natural
@@ -4680,12 +4718,12 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
             fieldWriters = fieldValueWriter.getFieldWriters();
             List<FieldWriterGroup> groups = buildGroups(fieldValueWriter.getFeatures(), fieldWriters);
             if (groups.size() == 1 && groups.get(0).direct) {
-                direct = true;
+                directGroup = groups.get(0);
             }
 
             for (FieldWriter fieldWriter : fieldWriters) {
                 if (fieldWriter.method == null && fieldWriter.field == null && fieldWriter.getFunction() == null) {
-                    direct = false;
+                    directGroup = null;
                     break;
                 }
                 Class cls = fieldWriter.fieldClass;
@@ -4701,18 +4739,13 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
                         && cls != Instant.class
                         && cls != UUID.class
                 ) {
-                    direct = false;
+                    directGroup = null;
                     break;
                 }
             }
         }
 
-        if (direct) {
-            int capacity = 6;
-            for (FieldWriter fieldWriter : fieldWriters) {
-                capacity += fieldCapacity(fieldWriter.fieldClass);
-            }
-
+        if (directGroup != null) {
             ClassWriter cw = new ClassWriter(null);
 
             String className = "OWF_" + seed.incrementAndGet() + "_" + fieldWriters.size() + "_" + sanitizeClassName(itemClass.getSimpleName());
@@ -4833,7 +4866,7 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
             mw.iload(OFFSET);
             mw.iconst_5();
             mw.iadd();
-            mw.visitLdcInsn(capacity);
+            genArrayCapacity(mwc, directGroup);
             mw.iload(SIZE);
             mw.imul();
             mw.iadd();
@@ -5351,13 +5384,18 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
         return groups;
     }
 
+    private static boolean isFloatingPoint(FieldWriter fieldWriter) {
+        return fieldWriter instanceof FieldWriterDouble || fieldWriter instanceof FieldWriterFloat;
+    }
+
     static boolean supportDirectWrite(long beanFeatures, FieldWriter fieldWriter) {
-        if (WriteNonStringValueAsString.mask == (beanFeatures & WriteNonStringValueAsString.mask)
+        Class fieldClass = fieldWriter.fieldClass;
+        if ((beanFeatures & WriteNonStringValueAsString.mask) != 0
+                || (fieldWriter.isWriteAsString() && (fieldClass.isPrimitive() || isFloatingPoint(fieldWriter)))
                 || fieldWriter.format != null
         ) {
             return false;
         }
-        Class fieldClass = fieldWriter.fieldClass;
 
         if (Collection.class.isAssignableFrom(fieldClass)) {
             Class itemClass = fieldWriter.getItemClass();

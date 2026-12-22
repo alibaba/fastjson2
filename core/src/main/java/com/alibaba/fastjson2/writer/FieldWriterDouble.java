@@ -44,11 +44,13 @@ class FieldWriterDouble<T>
     public void writeValue(JSONWriter jsonWriter, T object) {
         Double value = (Double) propertyAccessor.getObject(object);
         if (value == null) {
-            jsonWriter.writeNumberNull();
+            writeFloatingPointNull(jsonWriter);
         } else {
             double doubleValue = value;
             if (decimalFormat != null) {
                 jsonWriter.writeDouble(doubleValue, decimalFormat);
+            } else if (writeFloatingPointAsString(jsonWriter)) {
+                jsonWriter.writeString(doubleValue);
             } else {
                 jsonWriter.writeDouble(doubleValue);
             }
