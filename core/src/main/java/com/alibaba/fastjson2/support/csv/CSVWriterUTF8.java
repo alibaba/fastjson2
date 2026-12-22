@@ -193,7 +193,11 @@ final class CSVWriterUTF8
         String str = value.toString();
         int strlen = str.length();
 
-        checkCapacity(24);
+        if (strlen > bytes.length) {
+            writeRaw(str);
+            return;
+        }
+        checkCapacity(strlen);
 
         str.getBytes(0, strlen, bytes, off);
         off += strlen;
