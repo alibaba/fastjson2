@@ -71,6 +71,15 @@ public class RecordTest {
     }
 
     @Test
+    public void jsonbTypedListInRecord() {
+        for (List<Item> items : List.of(List.<Item>of(), List.of(new Item(123)))) {
+            Item2 expected = new Item2(items);
+            byte[] bytes = JSONB.toBytes(expected, JSONWriter.Feature.WriteClassName, JSONWriter.Feature.FieldBased);
+            assertEquals(expected, JSONB.parseObject(bytes, Item2.class, JSONReader.Feature.FieldBased));
+        }
+    }
+
+    @Test
     public void test3() {
         Item3 item = new Item3(new User(true, "abc"));
         String str = JSON.toJSONString(item);
