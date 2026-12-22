@@ -393,7 +393,7 @@ final class CSVReaderUTF16<T>
         }
 
         Object value;
-        if (valueSize > 0 || quote) {
+        if (valueSize > 0 || quote || columnIndex > 0) {
             Type type = types != null && columnIndex < types.length ? types[columnIndex] : null;
 
             if (quote) {
@@ -662,7 +662,7 @@ final class CSVReaderUTF16<T>
                 valueSize++;
             }
 
-            if (valueSize > 0) {
+            if (valueSize > 0 || quote || columnIndex > 0) {
                 if (quote) {
                     if (escapeCount == 0) {
 //                        value = new String(buf, valueStart + 1, valueSize, charset);
