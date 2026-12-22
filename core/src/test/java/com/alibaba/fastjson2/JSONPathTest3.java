@@ -24,7 +24,7 @@ public class JSONPathTest3 {
                         .of("$[0,1]")
                         .eval(values)
                         .toString());
-        assertEquals("[1,2]",
+        assertEquals("[1]",
                 JSONPath
                         .of("$[:1]")
                         .eval(values)

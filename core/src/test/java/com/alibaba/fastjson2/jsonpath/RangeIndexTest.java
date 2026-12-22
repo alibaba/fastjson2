@@ -15,6 +15,33 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @Tag("jsonpath")
 public class RangeIndexTest {
     @Test
+    public void eval_object_array() {
+        Integer[] array = {100, 101, 102, 103, 104, 105};
+        JSONArray list = JSONArray.of(100, 101, 102, 103, 104, 105);
+        String json = JSON.toJSONString(list);
+        byte[] jsonb = JSONB.toBytes(list);
+
+        assertRange("$[1:3]", "[101,102]", array, list, json, jsonb);
+        assertRange("$[-3:0]", "[103,104,105]", array, list, json, jsonb);
+        assertRange("$[-3:-1]", "[103,104]", array, list, json, jsonb);
+        assertRange("$[0:0]", "[]", array, list, json, jsonb);
+        assertRange("$[4:10]", "[104,105]", array, list, json, jsonb);
+        assertRange("$[-10:-4]", "[100,101]", array, list, json, jsonb);
+        assertRange("$[3:]", "[103,104,105]", array, list, json, jsonb);
+        assertRange("$[:1]", "[100]", array, list, json, jsonb);
+        assertRange("$[:-3]", "[100,101,102]", array, list, json, jsonb);
+    }
+
+    private void assertRange(String path, String expected, Object[] array,
+                             JSONArray list, String json, byte[] jsonb) {
+        JSONPath jsonPath = JSONPath.of(path);
+        assertEquals(expected, JSON.toJSONString(jsonPath.eval(array)), path);
+        assertEquals(expected, JSON.toJSONString(jsonPath.eval(list)), path);
+        assertEquals(expected, JSON.toJSONString(jsonPath.extract(json)), path);
+        assertEquals(expected, JSON.toJSONString(jsonPath.extract(JSONReader.ofJSONB(jsonb))), path);
+    }
+
+    @Test
     public void set() {
         JSONPath jsonPath = JSONPath.of("$[1:3]");
 

@@ -254,9 +254,8 @@ abstract class JSONPathSegment {
             if (object instanceof Object[]) {
                 Object[] array = (Object[]) object;
                 for (int i = 0; i < array.length; i++) {
-                    boolean match = i >= begin && i <= end
-                            || i - array.length > begin && i - array.length <= end;
-                    if (match) {
+                    int index = begin >= 0 ? i : i - array.length;
+                    if (index >= begin && index < end) {
                         result.add(array[i]);
                     }
                 }
