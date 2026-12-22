@@ -74,6 +74,10 @@ public static class Point {
 }
 ```
 
+You can use `dependentRequired` without specifying `type`. For example, `{"dependentRequired":{"longitude":["latitude"]}}` rejects `{"longitude":10}` and accepts `{"latitude":20}`. It has no effect on non-object values.
+
+`dependentSchemas` also accepts boolean schemas. For example, `{"dependentSchemas":{"legacy":false}}` rejects `{"legacy":true}` and accepts `{}`.
+
 ## 3. Configuring schema on JSONField
 Since version 2.0.4, you can configure a schema on the `JSONField` annotation to validate the input JSON data.
 

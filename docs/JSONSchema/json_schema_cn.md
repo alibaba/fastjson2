@@ -72,6 +72,10 @@ public static class Point {
 }
 ```
 
+`dependentRequired` 可以单独使用，无需指定 `type`。例如，`{"dependentRequired":{"longitude":["latitude"]}}` 会拒绝 `{"longitude":10}`，允许 `{"latitude":20}`。该规则对非对象值不生效。
+
+`dependentSchemas` 也支持布尔类型的子模式。例如，`{"dependentSchemas":{"legacy":false}}` 会拒绝 `{"legacy":true}`，允许 `{}`。
+
 ## 3. 在JSONField上配置schema
 2.0.4版本后，可以在Annotation JSONField上配置schema校验输入的json数据
 

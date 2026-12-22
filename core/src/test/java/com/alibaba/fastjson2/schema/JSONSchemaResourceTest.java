@@ -34,6 +34,16 @@ public class JSONSchemaResourceTest {
 //    }
 
     @Test
+    public void test_draft2020_dependentRequired() {
+        runTest("schema/draft2020-12/dependentRequired.json");
+    }
+
+    @Test
+    public void test_draft2020_dependentSchemas() {
+        runTest("schema/draft2020-12/dependentSchemas.json");
+    }
+
+    @Test
     public void test_draft2020_enum() {
         runTest("schema/draft2020-12/enum.json");
     }
