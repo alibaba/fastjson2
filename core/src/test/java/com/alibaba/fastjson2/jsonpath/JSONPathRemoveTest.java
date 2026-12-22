@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("jsonpath")
 public class JSONPathRemoveTest {
@@ -70,5 +72,33 @@ public class JSONPathRemoveTest {
     public void test5() {
         assertEquals("{\"store\":{\"book\":[]}}",
                 JSONPath.remove("{'store':{'book':['x0','x1','x2','x3']}}", "$.store.book[*]"));
+    }
+
+    @Test
+    public void removeNullValue() {
+        JSONObject object = JSONObject.of("a", null);
+        JSONPath path = JSONPath.of("$.a");
+        assertTrue(path.remove(object));
+        assertFalse(object.containsKey("a"));
+        assertFalse(path.remove(object));
+    }
+
+    @Test
+    public void removeNestedName() {
+        JSONObject child = JSONObject.of("a", null);
+        JSONObject object = JSONObject.of("child", child);
+        JSONPath path = JSONPath.of("$.child.a");
+        assertTrue(path.remove(object));
+        assertFalse(child.containsKey("a"));
+        assertFalse(path.remove(object));
+    }
+
+    @Test
+    public void removeMultipleNames() {
+        JSONObject object = JSONObject.of("a", null, "keep", 1);
+        JSONPath path = JSONPath.of("$['a','b']");
+        assertTrue(path.remove(object));
+        assertEquals(JSONObject.of("keep", 1), object);
+        assertFalse(path.remove(object));
     }
 }
