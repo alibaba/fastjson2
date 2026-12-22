@@ -10,6 +10,7 @@ import com.alibaba.fastjson2.annotation.JSONField;
 import com.alibaba.fastjson2.filter.ValueFilter;
 import com.alibaba.fastjson2.reader.FieldReader;
 import com.alibaba.fastjson2.reader.ObjectReaderCreator;
+import com.alibaba.fastjson2.util.BeanUtils;
 import com.alibaba.fastjson2.util.TypeUtils;
 import org.junit.jupiter.api.Test;
 
@@ -252,5 +253,11 @@ public class Port2067FixesTest {
         assertTrue(TypeUtils.compare((short) 10, (byte) 3) > 0);
         assertEquals(0, TypeUtils.compare((byte) 7, 7L));
         assertEquals(0, TypeUtils.compare((short) 7, new BigDecimal("7")));
+    }
+
+    @Test
+    public void testGetterNameSingleCharAfterAcronym() {
+        assertEquals("AB", BeanUtils.getterName("getAB", "CamelCase"));
+        assertEquals("q", BeanUtils.getterName("getQ", "CamelCase"));
     }
 }
