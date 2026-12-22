@@ -659,7 +659,7 @@ abstract class JSONPathSegment {
                 List list = (List) object;
                 for (int i = 0, size = list.size(); i < size; i++) {
                     for (int index : indexes) {
-                        if (index == i) {
+                        if ((index < 0 ? size + index : index) == i) {
                             Object item = list.get(i);
                             item = callback.apply(object, item);
                             list.set(i, item);
@@ -675,7 +675,7 @@ abstract class JSONPathSegment {
                     int size = Array.getLength(object);
                     for (int i = 0; i < size; i++) {
                         for (int index : indexes) {
-                            if (index == i) {
+                            if ((index < 0 ? size + index : index) == i) {
                                 Object item = Array.get(object, i);
                                 item = callback.apply(object, item);
                                 Array.set(object, i, item);
@@ -698,7 +698,7 @@ abstract class JSONPathSegment {
                 List list = (List) object;
                 for (int i = 0, size = list.size(); i < size; i++) {
                     for (int index : indexes) {
-                        if (index == i) {
+                        if ((index < 0 ? size + index : index) == i) {
                             list.set(i, value);
                         }
                     }
@@ -712,7 +712,7 @@ abstract class JSONPathSegment {
                     int size = Array.getLength(object);
                     for (int i = 0; i < size; i++) {
                         for (int index : indexes) {
-                            if (index == i) {
+                            if ((index < 0 ? size + index : index) == i) {
                                 Array.set(object, i, value);
                             }
                         }
