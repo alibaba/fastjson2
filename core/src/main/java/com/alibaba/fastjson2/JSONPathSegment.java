@@ -54,6 +54,13 @@ abstract class JSONPathSegment {
         set(context, value);
     }
 
+    static boolean requiresMaterializedInput(JSONPathSegment segment) {
+        return segment instanceof MinSegment
+                || segment instanceof MaxSegment
+                || segment instanceof SumSegment
+                || segment instanceof ValuesSegment;
+    }
+
     interface EvalSegment {
     }
 

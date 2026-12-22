@@ -1,7 +1,9 @@
 package com.alibaba.fastjson2.jsonpath;
 
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONB;
 import com.alibaba.fastjson2.JSONPath;
+import com.alibaba.fastjson2.JSONReader;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -12,6 +14,37 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @Tag("jsonpath")
 public class JSONPath_min_max {
+    @Test
+    public void extractScalarAggregates() {
+        String json = "[3,null,1,2]";
+        byte[] jsonb = JSONB.toBytes(JSON.parse(json));
+        assertEquals("1", JSONPath.of("$.min()").extractScalar(JSONReader.of(json)));
+        assertEquals("3", JSONPath.of("$.max()").extractScalar(JSONReader.of(json)));
+        assertEquals("6", JSONPath.of("$.sum()").extractScalar(JSONReader.of(json)));
+        assertEquals("1", JSONPath.of("$.min()").extractScalar(JSONReader.ofJSONB(jsonb)));
+        assertEquals("3", JSONPath.of("$.max()").extractScalar(JSONReader.ofJSONB(jsonb)));
+        assertEquals("6", JSONPath.of("$.sum()").extractScalar(JSONReader.ofJSONB(jsonb)));
+        assertEquals("null", JSONPath.of("$.min()").extractScalar(JSONReader.of("[]")));
+    }
+
+    @Test
+    public void extractNestedAggregates() {
+        String json = "{\"items\":[3,null,1,2],\"outer\":{\"items\":[3,null,1,2]},"
+                + "\"arrays\":[[3,null,1,2],[100]]}";
+        byte[] jsonb = JSONB.toBytes(JSON.parse(json));
+        for (String prefix : new String[]{"$.items", "$.outer.items", "$.arrays[0]"}) {
+            String[] functions = {".min()", ".max()", ".sum()"};
+            String[] expected = {"1", "3", "6"};
+            for (int i = 0; i < functions.length; i++) {
+                String expression = prefix + functions[i];
+                JSONPath path = JSONPath.of(expression);
+                assertEquals(expected[i], path.extractScalar(JSONReader.of(json)), expression);
+                assertEquals(expected[i], path.extractScalar(JSONReader.ofJSONB(jsonb)), expression);
+                assertEquals(expected[i], JSON.toJSONString(path.extract(JSONReader.ofJSONB(jsonb))), expression);
+            }
+        }
+    }
+
     @Test
     public void test_0() {
         Object[] array = new Object[]{1, 2, 3, 4};

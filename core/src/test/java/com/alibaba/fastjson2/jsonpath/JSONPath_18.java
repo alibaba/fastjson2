@@ -1,8 +1,10 @@
 package com.alibaba.fastjson2.jsonpath;
 
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONB;
 import com.alibaba.fastjson2.JSONPath;
 import com.alibaba.fastjson2.JSONReader;
+import com.alibaba.fastjson2.JSONWriter;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -59,6 +61,36 @@ public class JSONPath_18 {
     public void test2() {
         Object object = new Object();
         assertSame(object, JSONPath.of("$").eval(object));
+    }
+
+    @Test
+    public void testValuesRoot() {
+        String json = "{\"a\":1,\"b\":null,\"c\":{}}";
+        JSONPath path = JSONPath.of("$.values()");
+        assertEquals("[1,null,{}]", path.extractScalar(JSONReader.of(json)));
+        byte[] jsonb = JSONB.toBytes(JSON.parse(json), JSONWriter.Feature.WriteNulls);
+        assertEquals("[1,null,{}]", path.extractScalar(JSONReader.ofJSONB(jsonb)));
+
+        String empty = "{}";
+        assertEquals("[]", path.extractScalar(JSONReader.of(empty)));
+        assertEquals("[]", path.extractScalar(JSONReader.ofJSONB(JSONB.toBytes(JSON.parse(empty)))));
+    }
+
+    @Test
+    public void testValuesNestedExtraction() {
+        String json = "{\"o\":{\"a\":1,\"b\":null},\"outer\":{\"o\":{\"a\":2}},"
+                + "\"objects\":[{\"x\":3},{\"x\":4}],\"nested\":[[],{\"notSelected\":5}]}";
+        byte[] jsonb = JSONB.toBytes(JSON.parse(json), JSONWriter.Feature.WriteNulls);
+        String[] paths = {"$.o.values()", "$.outer.o.values()", "$.objects[0].values()",
+                "$.outer.o.values()[0]", "$.outer.missing.values()", "$.nested[0][1].values()"};
+        String[] expected = {"[1,null]", "[2]", "[3]", "2", "null", "null"};
+        for (int i = 0; i < paths.length; i++) {
+            JSONPath path = JSONPath.of(paths[i]);
+            assertEquals(expected[i], JSON.toJSONString(path.eval(JSON.parse(json))), paths[i]);
+            assertEquals(expected[i], path.extractScalar(JSONReader.of(json)), paths[i]);
+            assertEquals(expected[i], path.extractScalar(JSONReader.ofJSONB(jsonb)), paths[i]);
+            assertEquals(expected[i], JSON.toJSONString(path.extract(JSONReader.ofJSONB(jsonb))), paths[i]);
+        }
     }
 
     @Test
