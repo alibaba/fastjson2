@@ -4457,6 +4457,14 @@ public interface JSON {
         if (ObjectWriterProvider.isPrimitiveOrEnum(objectClass)) {
             return object;
         }
+        // JSON.copy's internal JSONB round trip must not depend on AutoType for pure JSON trees.
+        if (ObjectReaderProvider.SAFE_MODE
+                && (objectClass == JSONObject.class || objectClass == JSONArray.class)) {
+            Object jsonCopy = JSONCopy.copyPureJson(object);
+            if (jsonCopy != null) {
+                return (T) jsonCopy;
+            }
+        }
 
         boolean fieldBased = false, beanToArray = false;
         long featuresValue = JSONFactory.defaultReaderFeatures;
