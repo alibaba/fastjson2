@@ -453,7 +453,7 @@ final class JSONPathSegmentIndex
                 }
 
                 if (jsonReader.isArray() || jsonReader.isObject()) {
-                    if (context.next != null) {
+                    if (context.next != null && !requiresMaterializedInput(context.next)) {
                         break;
                     }
                 }

@@ -103,10 +103,7 @@ class JSONPathSingle
 
     @Override
     public String extractScalar(JSONReader jsonReader) {
-        if (segment instanceof JSONPathSegment.MinSegment
-                || segment instanceof JSONPathSegment.MaxSegment
-                || segment instanceof JSONPathSegment.SumSegment
-                || segment instanceof JSONPathSegment.ValuesSegment) {
+        if (JSONPathSegment.requiresMaterializedInput(segment)) {
             return JSON.toJSONString(extract(jsonReader));
         }
 

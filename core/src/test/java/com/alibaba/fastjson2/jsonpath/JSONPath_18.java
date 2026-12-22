@@ -74,6 +74,23 @@ public class JSONPath_18 {
     }
 
     @Test
+    public void testValuesNestedExtraction() {
+        String json = "{\"o\":{\"a\":1,\"b\":null},\"outer\":{\"o\":{\"a\":2}},"
+                + "\"objects\":[{\"x\":3},{\"x\":4}],\"nested\":[[],{\"notSelected\":5}]}";
+        byte[] jsonb = JSONB.toBytes(JSON.parse(json), JSONWriter.Feature.WriteNulls);
+        String[] paths = {"$.o.values()", "$.outer.o.values()", "$.objects[0].values()",
+                "$.outer.o.values()[0]", "$.outer.missing.values()", "$.nested[0][1].values()"};
+        String[] expected = {"[1,null]", "[2]", "[3]", "2", "null", "null"};
+        for (int i = 0; i < paths.length; i++) {
+            JSONPath path = JSONPath.of(paths[i]);
+            assertEquals(expected[i], JSON.toJSONString(path.eval(JSON.parse(json))), paths[i]);
+            assertEquals(expected[i], path.extractScalar(JSONReader.of(json)), paths[i]);
+            assertEquals(expected[i], path.extractScalar(JSONReader.ofJSONB(jsonb)), paths[i]);
+            assertEquals(expected[i], JSON.toJSONString(path.extract(JSONReader.ofJSONB(jsonb))), paths[i]);
+        }
+    }
+
+    @Test
     public void testEntrySet() {
         assertEquals(
                 "[{\"key\":\"sls_log_archive.mytable/project_id=101/category=log_game/import_time=1655031945_0\",\"value\":[1323,19483761]}]",
