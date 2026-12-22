@@ -285,6 +285,8 @@ public class TimestampTest {
 
         LocalTime parsed = (LocalTime) JSONB.parse(bytes);
         assertEquals(localTime, parsed);
+        assertEquals("\"15:22:53.089\"", JSONB.toJSONString(bytes));
+        assertEquals("\"15:22:53.089\"", JSONB.toJSONString(bytes, true));
     }
 
     /**
@@ -318,5 +320,7 @@ public class TimestampTest {
 
         LocalTime parsed = (LocalTime) JSONB.parse(bytes);
         assertEquals(localTime, parsed);
+        assertEquals("\"15:22:53\"", JSONB.toJSONString(bytes));
+        assertEquals("\"15:22:53\"", JSONB.toJSONString(bytes, true));
     }
 }
