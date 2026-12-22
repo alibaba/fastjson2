@@ -5,9 +5,12 @@ import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONPath;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 
 import java.math.BigDecimal;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -28,6 +31,25 @@ public class JSONPathTest8 {
         assertEquals("ABC", jsonPath.eval("ABC"));
         assertEquals("1", jsonPath.eval(1));
         assertNull(jsonPath.eval(null));
+    }
+
+    @Test
+    @ResourceLock(Resources.LOCALE)
+    public void caseConversionWithTurkishDefaultLocale() {
+        Locale original = Locale.getDefault();
+        Locale display = Locale.getDefault(Locale.Category.DISPLAY);
+        Locale format = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            assertAll(
+                    () -> assertEquals("id", JSONPath.of("$.lower()").eval("ID")),
+                    () -> assertEquals("ID", JSONPath.of("$.upper()").eval("id"))
+            );
+        } finally {
+            Locale.setDefault(original);
+            Locale.setDefault(Locale.Category.DISPLAY, display);
+            Locale.setDefault(Locale.Category.FORMAT, format);
+        }
     }
 
     @Test

@@ -359,7 +359,7 @@ final class JSONPathFunction
         } else {
             str = value.toString();
         }
-        return str.toLowerCase();
+        return str.toLowerCase(Locale.ROOT);
     }
 
     static Object upper(Object value) {
@@ -372,7 +372,7 @@ final class JSONPathFunction
         } else {
             str = value.toString();
         }
-        return str.toUpperCase();
+        return str.toUpperCase(Locale.ROOT);
     }
 
     static Object trim(Object value) {
