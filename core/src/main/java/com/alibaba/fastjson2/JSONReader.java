@@ -1495,15 +1495,16 @@ public abstract class JSONReader
      */
     public byte[] readBase64() {
         String str = readString();
-        if (str != null) {
-            String prefix = "data:image/";
-            int p0, p1;
-            String base64 = "base64";
-            if (str.startsWith(prefix)
-                    && (p0 = str.indexOf(';', prefix.length() + 1)) != -1
-                    && (p1 = str.indexOf(',', p0 + 1)) != -1 && str.regionMatches(p0 + 1, base64, 0, base64.length())) {
-                str = str.substring(p1 + 1);
-            }
+        if (str == null) {
+            return null;
+        }
+        String prefix = "data:image/";
+        int p0, p1;
+        String base64 = "base64";
+        if (str.startsWith(prefix)
+                && (p0 = str.indexOf(';', prefix.length() + 1)) != -1
+                && (p1 = str.indexOf(',', p0 + 1)) != -1 && str.regionMatches(p0 + 1, base64, 0, base64.length())) {
+            str = str.substring(p1 + 1);
         }
         if (str.isEmpty()) {
             return new byte[0];
@@ -4212,6 +4213,40 @@ public abstract class JSONReader
 
     final JSONException error(String message, Exception cause) {
         return new JSONException(info(message), cause);
+    }
+
+    static void checkNumberDigits(byte[] bytes, int off, int len) {
+        int digits = 0;
+        for (int i = off, end = off + len; i < end; i++) {
+            int ch = bytes[i];
+            if (ch == 'e' || ch == 'E') {
+                break;
+            }
+            if (ch >= '0' && ch <= '9') {
+                digits++;
+            }
+        }
+        checkNumberDigits(digits);
+    }
+
+    static void checkNumberDigits(char[] chars, int off, int len) {
+        int digits = 0;
+        for (int i = off, end = off + len; i < end; i++) {
+            int ch = chars[i];
+            if (ch == 'e' || ch == 'E') {
+                break;
+            }
+            if (ch >= '0' && ch <= '9') {
+                digits++;
+            }
+        }
+        checkNumberDigits(digits);
+    }
+
+    private static void checkNumberDigits(int digits) {
+        if (digits > MAX_NUMBER_DIGITS) {
+            throw new JSONException("Number literal too long: " + digits + " digits (max " + MAX_NUMBER_DIGITS + ")");
+        }
     }
 
     protected final String readStringNotMatch() {
