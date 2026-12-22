@@ -1986,7 +1986,14 @@ abstract class JSONPathSegment {
             boolean aIsInt = a instanceof Byte || a instanceof Short || a instanceof Integer || a instanceof Long;
             boolean bIsInt = b instanceof Byte || b instanceof Short || b instanceof Integer || b instanceof Long;
             if (aIsInt && bIsInt) {
-                return a.longValue() + b.longValue();
+                long left = a.longValue();
+                long right = b.longValue();
+                long sum = left + right;
+                // Overflow changes the sign relative to both operands.
+                if (((left ^ sum) & (right ^ sum)) < 0) {
+                    return BigInteger.valueOf(left).add(BigInteger.valueOf(right));
+                }
+                return sum;
             }
 
             boolean aIsDouble = a instanceof Float || a instanceof Double;
