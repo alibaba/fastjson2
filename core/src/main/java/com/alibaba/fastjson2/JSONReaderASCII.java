@@ -382,6 +382,9 @@ final class JSONReaderASCII
     public final long readFieldNameHashCodeUnquote() {
         this.nameEscape = false;
         int offset = this.offset, end = this.end;
+        if (offset > end) {
+            throw error("illegal input");
+        }
         final byte[] bytes = this.bytes;
         int ch = this.ch;
         this.nameBegin = offset - 1;
@@ -986,6 +989,9 @@ final class JSONReaderASCII
             int c = bytes[offset];
             if (c == '\\') {
                 nameEscape = true;
+                if (offset + 1 >= end) {
+                    throw error("invalid escape character EOI");
+                }
                 c = bytes[offset + 1];
                 offset += (c == 'u' ? 6 : (c == 'x' ? 4 : 2));
                 continue;
@@ -1002,8 +1008,11 @@ final class JSONReaderASCII
                 }
 
                 while (c <= ' ' && ((1L << c) & SPACE) != 0) {
-                    offset++;
-                    c = bytes[offset];
+                    if (offset + 1 >= end) {
+                        c = EOI;
+                        break;
+                    }
+                    c = bytes[++offset];
                 }
                 if (c != ':') {
                     throw syntaxError(offset, ch);
@@ -1018,8 +1027,11 @@ final class JSONReaderASCII
                 c = bytes[offset];
 
                 while (c <= ' ' && ((1L << c) & SPACE) != 0) {
-                    offset++;
-                    c = bytes[offset];
+                    if (offset + 1 >= end) {
+                        c = EOI;
+                        break;
+                    }
+                    c = bytes[++offset];
                 }
 
                 this.offset = offset + 1;

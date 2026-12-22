@@ -2917,6 +2917,15 @@ public class TypeUtils {
         Class typeA = a.getClass();
         Class typeB = b.getClass();
 
+        if (typeA == Byte.class || typeA == Short.class) {
+            a = ((Number) a).intValue();
+            typeA = Integer.class;
+        }
+        if (typeB == Byte.class || typeB == Short.class) {
+            b = ((Number) b).intValue();
+            typeB = Integer.class;
+        }
+
         if (typeA == BigDecimal.class) {
             if (typeB == Integer.class) {
                 b = new BigDecimal((Integer) b);

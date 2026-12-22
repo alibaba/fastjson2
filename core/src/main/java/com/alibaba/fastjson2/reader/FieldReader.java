@@ -246,6 +246,10 @@ public abstract class FieldReader<T>
                 }
             }
 
+            if (this.method.isBridge() != o.method.isBridge()) {
+                return this.method.isBridge() ? 1 : -1;
+            }
+
             Class<?>[] thisParameterTypes = this.method.getParameterTypes();
             Class<?>[] otherParameterTypes = o.method.getParameterTypes();
 
