@@ -507,6 +507,9 @@ class JSONReaderUTF8
     public long readFieldNameHashCodeUnquote() {
         this.nameEscape = false;
         int offset = this.offset, end = this.end;
+        if (offset > end) {
+            throw error("illegal input");
+        }
         final byte[] bytes = this.bytes;
         int ch = this.ch;
         this.nameBegin = offset - 1;
@@ -1634,6 +1637,9 @@ class JSONReaderUTF8
             int ch = bytes[offset];
             if (ch == '\\') {
                 nameEscape = true;
+                if (offset + 1 >= end) {
+                    throw error("invalid escape character EOI");
+                }
                 ch = bytes[offset + 1];
                 offset += (ch == 'u' ? 6 : (ch == 'x' ? 4 : 2));
                 continue;
@@ -1650,8 +1656,11 @@ class JSONReaderUTF8
                 }
 
                 while (ch <= ' ' && ((1L << ch) & SPACE) != 0) {
-                    offset++;
-                    ch = bytes[offset] & 0xff;
+                    if (offset + 1 >= end) {
+                        ch = EOI;
+                        break;
+                    }
+                    ch = bytes[++offset] & 0xff;
                 }
                 if (ch != ':') {
                     throw syntaxError(offset, ch);
@@ -2981,7 +2990,7 @@ class JSONReaderUTF8
             boolean endOfComment = false;
             if (multi) {
                 if (ch == '*'
-                        && offset <= end && bytes[offset] == '/') {
+                        && offset < end && bytes[offset] == '/') {
                     offset++;
                     endOfComment = true;
                 }
@@ -3349,13 +3358,17 @@ class JSONReaderUTF8
         if (ch == 'e' || ch == 'E') {
             boolean negativeExp = false;
             int expValue = 0;
-            ch = bytes[offset++];
+            ch = offset == end ? EOI : bytes[offset++];
 
             if (ch == '-') {
                 negativeExp = true;
-                ch = bytes[offset++];
+                ch = offset == end ? EOI : bytes[offset++];
             } else if (ch == '+') {
-                ch = (char) bytes[offset++];
+                ch = offset == end ? EOI : (char) bytes[offset++];
+            }
+
+            if (quote == 0 && (ch < '0' || ch > '9')) {
+                throw new JSONException(info("illegal input"));
             }
 
             while (ch >= '0' && ch <= '9') {
@@ -4605,6 +4618,9 @@ class JSONReaderUTF8
         if (quote != 0) {
             if (ch != quote) {
                 String str = readString();
+                if (str != null && str.length() > MAX_NUMBER_DIGITS) {
+                    checkNumberDigits(str.toCharArray(), 0, str.length());
+                }
                 try {
                     return TypeUtils.toBigDecimal(str);
                 } catch (NumberFormatException e) {
@@ -4621,6 +4637,9 @@ class JSONReaderUTF8
             }
 
             if (!value) {
+                if (len > MAX_NUMBER_DIGITS) {
+                    checkNumberDigits(bytes, start - 1, len);
+                }
                 decimal = TypeUtils.parseBigDecimal(bytes, start - 1, len);
             }
 

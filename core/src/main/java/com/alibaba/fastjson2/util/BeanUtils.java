@@ -1287,7 +1287,7 @@ public abstract class BeanUtils {
                 try {
                     methodName.getChars(prefixLength, methodNameLength, chars, 0);
                     char c0 = chars[0];
-                    boolean c1UCase = chars.length > 1 && chars[1] >= 'A' && chars[1] <= 'Z';
+                    boolean c1UCase = nameLength > 1 && chars[1] >= 'A' && chars[1] <= 'Z';
                     if (c0 >= 'A' && c0 <= 'Z' && !c1UCase) {
                         chars[0] = (char) (c0 + 32);
                     }
