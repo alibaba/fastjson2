@@ -4372,11 +4372,12 @@ public class DateUtils {
             zoneId = defaultZoneId;
         } else {
             char first = (char) str[off + zoneIdBegin];
-            if (first == 'Z') {
+            if (first == 'Z' && (zoneIdBegin + 1 == len || str[off + zoneIdBegin + 1] != '[')) {
                 zoneId = UTC;
             } else {
+                boolean hasOffset = first == '+' || first == '-' || first == 'Z';
                 if (zoneIdStr == null) {
-                    if (first == '+' || first == '-') {
+                    if (hasOffset) {
                         zoneIdStr = new String(str, off + zoneIdBegin, len - zoneIdBegin);
                     } else if (first == ' ') {
                         zoneIdStr = new String(str, off + zoneIdBegin + 1, len - zoneIdBegin - 1);
@@ -4387,6 +4388,9 @@ public class DateUtils {
                     }
                 }
                 zoneId = getZoneId(zoneIdStr, defaultZoneId);
+                if (hasOffset) {
+                    return resolveOffsetAndZone(ldt, zoneId, zoneIdStr);
+                }
             }
         }
 
@@ -5578,11 +5582,12 @@ public class DateUtils {
             zoneId = defaultZoneId;
         } else {
             char first = str[off + zoneIdBegin];
-            if (first == 'Z') {
+            if (first == 'Z' && (zoneIdBegin + 1 == len || str[off + zoneIdBegin + 1] != '[')) {
                 zoneId = UTC;
             } else {
+                boolean hasOffset = first == '+' || first == '-' || first == 'Z';
                 if (zoneIdStr == null) {
-                    if (first == '+' || first == '-') {
+                    if (hasOffset) {
                         zoneIdStr = new String(str, off + zoneIdBegin, len - zoneIdBegin);
                         //                    zoneIdStr = new String(chars, zoneIdBegin, len - zoneIdBegin);
                     } else if (first == ' ') {
@@ -5595,6 +5600,9 @@ public class DateUtils {
                     }
                 }
                 zoneId = getZoneId(zoneIdStr, defaultZoneId);
+                if (hasOffset) {
+                    return resolveOffsetAndZone(ldt, zoneId, zoneIdStr);
+                }
             }
         }
 
@@ -5607,6 +5615,15 @@ public class DateUtils {
         }
 
         return ZonedDateTime.ofLocal(ldt, zoneId, null);
+    }
+
+    private static ZonedDateTime resolveOffsetAndZone(LocalDateTime dateTime, ZoneId zoneId, String offsetAndZone) {
+        int regionBegin = offsetAndZone.indexOf('[');
+        if (regionBegin > 0) {
+            ZoneOffset offset = ZoneOffset.of(offsetAndZone.substring(0, regionBegin));
+            return ZonedDateTime.ofInstant(dateTime, offset, zoneId);
+        }
+        return ZonedDateTime.ofLocal(dateTime, zoneId, null);
     }
 
     static ZonedDateTime parseZonedDateTimeCookie(String str) {
