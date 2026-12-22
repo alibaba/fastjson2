@@ -466,7 +466,7 @@ public class FieldWriterObject<T>
         }
 
         Class<?> valueClass = value.getClass();
-        if (valueClass == byte[].class) {
+        if (valueClass == byte[].class && !writeUsing) {
             writeBinary(jsonWriter, (byte[]) value);
             return true;
         }
