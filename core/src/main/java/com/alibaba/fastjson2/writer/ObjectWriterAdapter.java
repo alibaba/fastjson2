@@ -54,6 +54,13 @@ public class ObjectWriterAdapter<T>
     static final long TREE_FEATURES = SortFieldNamesAlphabetically.mask | FieldBased.mask
             | WriteNulls.mask | WriteEnumsUsingName.mask | SortMapEntriesByKeys.mask;
 
+    /**
+     * Feature bits that select a writer variant other than the natural one memoized on a
+     * {@link FieldWriterObject}; when any of them is set the memoized writer must not be reused.
+     */
+    static final long VARIANT_FEATURES = SortFieldNamesAlphabetically.mask | BeanToArray.mask
+            | FieldBased.mask;
+
     static final String TYPE = "@type";
 
     final Class objectClass;
@@ -742,15 +749,19 @@ public class ObjectWriterAdapter<T>
 
             long fieldFeatures = fieldWriter.features;
             if ((fieldFeatures & FieldInfo.UNWRAPPED_MASK) != 0) {
+                if (fieldValue == null) {
+                    continue;
+                }
                 if (fieldValue instanceof Map) {
                     jsonObject.putAll((Map) fieldValue);
                     continue;
                 }
 
-                ObjectWriter fieldObjectWriter = fieldWriter.getInitWriter();
-                if (fieldObjectWriter == null) {
-                    fieldObjectWriter = JSONFactory.getObjectWriter(fieldClass, this.features | features);
-                }
+                ObjectWriter fieldObjectWriter = resolveFieldObjectWriter(
+                        fieldWriter,
+                        fieldValue.getClass(),
+                        this.features | features | fieldFeatures
+                );
                 List<FieldWriter> unwrappedFieldWriters = fieldObjectWriter.getFieldWriters();
                 for (int j = 0, unwrappedSize = unwrappedFieldWriters.size(); j < unwrappedSize; j++) {
                     FieldWriter unwrappedFieldWriter = unwrappedFieldWriters.get(j);
@@ -791,44 +802,13 @@ public class ObjectWriterAdapter<T>
                 }
             }
             if (fieldWriter instanceof FieldWriterObject && fieldValue != null && !(fieldValue instanceof Map)) {
-                // the init memo only ever holds a natural writer: trust it only when no variant
-                // bit can select a different variant, otherwise resolve with the full merged word
-                long variantBits = (this.features | features | fieldFeatures)
-                        & (JSONWriter.Feature.SortFieldNamesAlphabetically.mask
-                                | JSONWriter.Feature.BeanToArray.mask
-                                | JSONWriter.Feature.FieldBased.mask);
-                ObjectWriter valueWriter = variantBits == 0 ? fieldWriter.getInitWriter() : null;
-                if (valueWriter == null) {
-                    valueWriter = JSONFactory.getObjectWriter(fieldWriter.fieldType,
-                            this.features | features | fieldFeatures);
-                }
-                // The cached writer was selected by the first value seen on this field (e.g. an Object
-                // or generic field whose fieldClass erases to Object). When a later value has a
-                // different runtime type, reusing that writer throws ClassCastException (wrapped as
-                // "key get error"); and a subclass value would be written with the parent writer,
-                // silently dropping the subclass fields. Re-resolve by the actual value class using
-                // the same typeMatch check the write path applies in
-                // FieldWriterObject.getObjectWriter(jsonWriter, valueClass), so toJSON stays
-                // consistent with toJSONString. See issue #7714.
                 FieldWriterObject objectFieldWriter = (FieldWriterObject) fieldWriter;
                 Class fieldValueClass = fieldValue.getClass();
-                boolean reResolve = objectFieldWriter.initValueClass != null
-                        ? !objectFieldWriter.isTypeMatch(fieldValueClass)
-                        // the sorted variant's stores are suppressed, so priming never happens there;
-                        // fall back to the runtime type instead of silently dropping subclass fields
-                        : fieldWriter.fieldClass != fieldValueClass
-                                && fieldWriter.fieldClass.isAssignableFrom(fieldValueClass);
-                if (reResolve) {
-                    valueWriter = JSONFactory.getObjectWriter(fieldValueClass,
-                            this.features | features | fieldFeatures);
-                    // When the re-resolved writer is not an ObjectWriterAdapter (arrays, Date, enums,
-                    // etc.), convert the value via JSON.toJSON so it matches the shape the unprimed
-                    // path and toJSONString produce, instead of leaving the raw Java object in the
-                    // JSONObject. See issue #7714.
-                    if (!(valueWriter instanceof ObjectWriterAdapter)) {
-                        fieldValue = toJSON(fieldValue, nestedFeatures);
-                    }
-                }
+                ObjectWriter valueWriter = resolveFieldObjectWriter(
+                        objectFieldWriter,
+                        fieldValueClass,
+                        this.features | features | fieldFeatures
+                );
                 if (valueWriter instanceof ObjectWriterAdapter) {
                     ObjectWriterAdapter objectWriterAdapter = (ObjectWriterAdapter) valueWriter;
                     if (!objectWriterAdapter.getFieldWriters().isEmpty()) {
@@ -836,12 +816,50 @@ public class ObjectWriterAdapter<T>
                     } else {
                         fieldValue = toJSON(fieldValue, nestedFeatures);
                     }
+                } else if (fieldValueClass != fieldClass && !objectFieldWriter.writeUsing) {
+                    // a value whose runtime type differs from the declared field type (arrays,
+                    // collections, dates, scalars on an Object or generic field) is converted so
+                    // the tree matches the shape toJSONString produces, regardless of which value
+                    // class primed the field's memoized writer. Values of the declared type itself
+                    // (e.g. Date/LocalDate fields as in issue #2447) stay as they are, and an
+                    // explicitly configured writeUsing writer is always honored.
+                    fieldValue = toJSON(fieldValue, nestedFeatures);
                 }
             }
             jsonObject.put(fieldWriter.fieldName, fieldValue);
         }
 
         return jsonObject;
+    }
+
+    /**
+     * Resolves the writer for a field value in {@link #toJSONObject}, reusing the field's memoized
+     * natural writer only when no variant feature bit is set and the cached value class matches.
+     * The memoized writer is read before {@link FieldWriterObject#isTypeMatch(Class)} reads the
+     * cached value class: every store site writes the value class before the writer, so observing
+     * a non-null writer guarantees the matching value class is visible (happens-before). A reader
+     * that races the two CAS stores simply sees a null writer and resolves by the runtime class
+     * below. The declared field type is kept when the value class equals the declared class so
+     * generic type arguments are not lost; otherwise the runtime class is used directly, which
+     * also avoids resolving (and possibly creating) a superclass writer that would be discarded.
+     */
+    private static ObjectWriter resolveFieldObjectWriter(
+            FieldWriter fieldWriter,
+            Class fieldValueClass,
+            long effectiveFeatures
+    ) {
+        if ((effectiveFeatures & VARIANT_FEATURES) == 0) {
+            ObjectWriter initWriter = fieldWriter.getInitWriter();
+            if (initWriter != null
+                    && (!(fieldWriter instanceof FieldWriterObject)
+                            || ((FieldWriterObject) fieldWriter).isTypeMatch(fieldValueClass))) {
+                return initWriter;
+            }
+        }
+        Type targetType = fieldValueClass == fieldWriter.fieldClass
+                ? fieldWriter.fieldType
+                : fieldValueClass;
+        return JSONFactory.getObjectWriter(targetType, effectiveFeatures);
     }
 
     /**
