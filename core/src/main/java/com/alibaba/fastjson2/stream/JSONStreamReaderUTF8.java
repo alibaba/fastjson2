@@ -16,6 +16,7 @@ class JSONStreamReaderUTF8<T>
     final InputStream input;
     final Charset charset;
     final JSONReader.Context context;
+    private boolean skipLF;
 
     JSONStreamReaderUTF8(InputStream input, Charset charset, Type[] types) {
         super(types);
@@ -42,8 +43,15 @@ class JSONStreamReaderUTF8<T>
                 }
                 this.end = cnt;
 
-                if (end > 3) {
-                    if (buf[0] == -17 && buf[1] == -69 && buf[2] == -65) {
+                if (end > 0 && buf[0] == -17) {
+                    while (end < 3) {
+                        cnt = input.read(buf, end, 3 - end);
+                        if (cnt <= 0) {
+                            break;
+                        }
+                        end += cnt;
+                    }
+                    if (end >= 3 && buf[1] == -69 && buf[2] == -65) {
                         off = 3;
                         lineNextStart = off;
                     }
@@ -51,10 +59,17 @@ class JSONStreamReaderUTF8<T>
             }
         }
 
-        for (int k = 0; k < 3; ++k) {
+        int scan = off;
+        for (;;) {
+            if (skipLF && scan < end) {
+                skipLF = false;
+                if (buf[scan] == '\n') {
+                    lineNextStart = off = ++scan;
+                }
+            }
             lineTerminated = false;
 
-            for (int i = off; i < end; i++) {
+            for (int i = scan; i < end; i++) {
                 if (i + 4 < end) {
                     byte b0 = buf[i];
                     byte b1 = buf[i + 1];
@@ -89,10 +104,9 @@ class JSONStreamReaderUTF8<T>
                     lineEnd = i;
 
                     int n = i + 1;
-                    if (n >= end) {
-                        break;
-                    }
-                    if (buf[n] == '\n') {
+                    if (n == end) {
+                        skipLF = true;
+                    } else if (buf[n] == '\n') {
                         i++;
                     }
 
@@ -117,12 +131,18 @@ class JSONStreamReaderUTF8<T>
                         end = len;
                     }
 
+                    if (end == buf.length) {
+                        throw new JSONException("JSON line exceeds buffer size");
+                    }
+                    scan = end;
                     int cnt = input.read(buf, end, buf.length - end);
                     if (cnt == -1) {
                         inputEnd = true;
                         if (off == end) {
                             return false;
                         }
+                    } else if (cnt == 0) {
+                        throw new IOException("no progress reading JSON line");
                     } else {
                         end += cnt;
                         continue;
