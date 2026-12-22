@@ -454,6 +454,24 @@ public class CSVWriterTest {
             writer.writeString(StringUtils.repeat('1', 65537)); // java.lang.StringIndexOutOfBoundsException: offset 65535, count 65537, length 65536
         }
     }
+
+    @Test
+    public void writeQuotedFieldAcrossBuffers() throws IOException {
+        String padding = StringUtils.repeat('x', 512 * 1024);
+        String value = padding + ",\"tail";
+        String expected = "first,\"" + padding + ",\"\"tail\",next\n";
+
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        StringWriter chars = new StringWriter();
+        try (CSVWriter utf8 = CSVWriter.of(bytes);
+                CSVWriter utf16 = CSVWriter.of(chars)) {
+            utf8.writeLine("first", value, "next");
+            utf16.writeLine("first", value, "next");
+        }
+        assertEquals(expected, bytes.toString(StandardCharsets.UTF_8.name()));
+        assertEquals(expected, chars.toString());
+    }
+
     public static class Bean {
         public int id;
         public String name;
