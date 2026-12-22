@@ -9,7 +9,13 @@ import com.alibaba.fastjson2.JSONPath;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @Tag("jsonpath")
@@ -72,6 +78,26 @@ public class RangeIndexTest {
         jsonPath.setCallback(array, e -> ((Integer) e) + 1);
 
         assertEquals("[100,101,102,104,105,106]", array.toJSONString());
+    }
+
+    @Test
+    public void setCallback_negative_list() {
+        for (List<Integer> list : Arrays.asList(
+                new ArrayList<>(Arrays.asList(100, 101, 102, 103, 104, 105)),
+                new LinkedList<>(Arrays.asList(100, 101, 102, 103, 104, 105)),
+                Arrays.asList(100, 101, 102, 103, 104, 105))) {
+            JSONPath.of("$[-3:-1]").setCallback(list, (root, value) -> {
+                assertSame(list, root);
+                return ((Integer) value) + 1;
+            });
+            assertEquals(Arrays.asList(100, 101, 102, 104, 105, 105), list);
+
+            JSONPath.of("$[-1:0]").setCallback(list, value -> ((Integer) value) + 10);
+            assertEquals(Arrays.asList(100, 101, 102, 104, 105, 115), list);
+
+            JSONPath.of("$[1:3]").setCallback(list, value -> ((Integer) value) + 10);
+            assertEquals(Arrays.asList(100, 111, 112, 104, 105, 115), list);
+        }
     }
 
     @Test

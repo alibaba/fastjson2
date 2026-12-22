@@ -429,7 +429,7 @@ abstract class JSONPathSegment {
                     if (index >= begin && index < end) {
                         Object item = list.get(i);
                         item = callback.apply(list, item);
-                        list.set(index, item);
+                        list.set(i, item);
                     }
                 }
                 return;
