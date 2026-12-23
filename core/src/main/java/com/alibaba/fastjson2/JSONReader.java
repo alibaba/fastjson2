@@ -4018,6 +4018,9 @@ public abstract class JSONReader
                 }
             }
         } else if (ch == '"' || ch == '\'' || ch == '{') {
+            if (ch == '{' && !(itemType instanceof Class && ((Class<?>) itemType).isAssignableFrom(String.class))) {
+                throw new JSONException(info("expect array"));
+            }
             String str = readString();
             if (str != null && !str.isEmpty()) {
                 list.add(str);
