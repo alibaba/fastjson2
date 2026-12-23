@@ -3667,7 +3667,7 @@ class JSONReaderUTF8
         int fc = ch;
         int result = ch >= '0' && ch <= '9'
                 ? '0' - ch
-                : ch == '-' || ch == '+'
+                : (ch == '-' || ch == '+') && offset < end && IOUtils.isDigit(bytes[offset])
                 ? 0
                 : 1;  // or any value > 0
         int d;
@@ -3738,7 +3738,7 @@ class JSONReaderUTF8
         int fc = ch;
         long result = ch >= '0' && ch <= '9'
                 ? '0' - ch
-                : ch == '-' || ch == '+'
+                : (ch == '-' || ch == '+') && offset < end && IOUtils.isDigit(bytes[offset])
                 ? 0
                 : 1;  // or any value > 0
         int d;
