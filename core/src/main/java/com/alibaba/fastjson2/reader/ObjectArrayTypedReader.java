@@ -160,7 +160,7 @@ final class ObjectArrayTypedReader
             if (!componentType.isInstance(item)) {
                 ObjectReader objectReader = JSONFactory.getDefaultObjectReaderProvider().getObjectReader(componentType);
                 if (item instanceof Map) {
-                    item = objectReader.createInstance((Map) item);
+                    item = objectReader.createInstance((Map) item, features);
                 } else if (item instanceof Collection) {
                     item = objectReader.createInstance((Collection) item, features);
                 } else if (item instanceof Object[]) {
