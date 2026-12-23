@@ -3532,6 +3532,10 @@ public abstract class JSONReader
                 throw duplicateKeyError(name);
             }
 
+            if (ch == '/') {
+                skipComment();
+            }
+
             if (isReference()) {
                 String reference = readReference();
                 Object value = null;
@@ -3590,14 +3594,6 @@ public abstract class JSONReader
                 case 'n':
                     value = readNullOrNewDate();
                     break;
-                case '/':
-                    next();
-                    if (ch == '/') {
-                        skipComment();
-                    } else {
-                        throw new JSONException("FASTJSON" + JSON.VERSION + "input not support " + ch + ", offset " + offset);
-                    }
-                    continue;
                 case 'S':
                     if (nextIfSet()) {
                         value = read(HashSet.class);
