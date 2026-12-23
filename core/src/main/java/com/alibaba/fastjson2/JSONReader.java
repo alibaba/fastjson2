@@ -2472,7 +2472,7 @@ public abstract class JSONReader
                     }
                     ZonedDateTime zdt = readZonedDateTimeX(len);
                     if (zdt != null) {
-                        return zdt.toLocalDateTime();
+                        return zdt.withZoneSameInstant(context.getZoneId()).toLocalDateTime();
                     }
                     break;
                 }
