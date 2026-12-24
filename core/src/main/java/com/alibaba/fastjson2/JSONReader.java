@@ -2785,12 +2785,24 @@ public abstract class JSONReader
                 return readLocalTime15();
             case 18:
                 return readLocalTime18();
-            case 19:
-                return readLocalDateTime19()
-                        .toLocalTime();
-            case 20:
-                return readLocalDateTime20()
-                        .toLocalTime();
+            case 19: {
+                LocalDateTime ldt = readLocalDateTime19();
+                if (ldt != null) {
+                    return ldt.toLocalTime();
+                }
+                break;
+            }
+            case 20: {
+                LocalDateTime ldt = readLocalDateTime20();
+                if (ldt != null) {
+                    return ldt.toLocalTime();
+                }
+                ZonedDateTime zdt = readZonedDateTimeX(len);
+                if (zdt != null) {
+                    return zdt.toLocalTime();
+                }
+                break;
+            }
             default:
                 break;
         }
