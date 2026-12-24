@@ -180,7 +180,9 @@ public class FastJsonHttpMessageConverter
     }
 
     protected Object readType(Type type, HttpInputMessage inputMessage) {
-        final long contentLength = inputMessage.getHeaders().getContentLength(); // -1 表示未知
+        HttpHeaders headers = inputMessage.getHeaders();
+        // The client may have decoded the body while retaining the encoded length.
+        long contentLength = headers.containsKey(HttpHeaders.CONTENT_ENCODING) ? -1 : headers.getContentLength();
         try {
             final byte[] body = fastRead(inputMessage.getBody(), contentLength);
             return JSON.parseObject(body, type, config.readerContext());

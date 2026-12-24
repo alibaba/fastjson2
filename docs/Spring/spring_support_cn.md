@@ -137,6 +137,9 @@ public class FastJsonWebMvcConfiguration extends WebMvcConfigurationSupport {
 }
 ```
 
+在 Spring 5 中处理 gzip 响应时，请配置 HTTP 客户端先解压响应体，再交给 `FastJsonHttpMessageConverter`。
+如果客户端保留了 `Content-Encoding: gzip`，即使 `Content-Length` 仍为压缩后的长度，转换器也会完整读取解压后的数据流。
+
 ## 2.2  Spring Web MVC View
 
 使用 `FastJsonJsonView` 来设置 Spring MVC 默认的视图模型解析器，以提高 `@Controller` `@ResponseBody` `ModelAndView` JSON序列化速度。
