@@ -138,6 +138,10 @@ public class FastJsonWebMvcConfiguration extends WebMvcConfigurationSupport {
 }
 ```
 
+For gzip responses in Spring 5, configure the HTTP client to decompress the body before passing it to
+`FastJsonHttpMessageConverter`. If the client retains `Content-Encoding: gzip`, the converter reads the
+decoded stream to the end, even when `Content-Length` still describes the compressed body.
+
 ## 2.2  Spring Web MVC View
 
 Use `FastJsonJsonView` to set Spring MVC's default view model resolver to improve the speed

@@ -1,5 +1,6 @@
 package com.alibaba.fastjson2.spring;
 
+import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.support.config.FastJsonConfig;
 import com.alibaba.fastjson2.support.spring.http.converter.FastJsonHttpMessageConverter;
 import org.junit.jupiter.api.Test;
@@ -8,6 +9,7 @@ import org.springframework.http.HttpInputMessage;
 import org.springframework.http.HttpOutputMessage;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.ServletServerHttpResponse;
+import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.io.ByteArrayInputStream;
@@ -18,10 +20,32 @@ import java.lang.reflect.Method;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class FastJsonHttpMessageConverterUnitTest {
+    @Test
+    public void readDecodedBodyWithCompressedContentLength() throws Exception {
+        String value = String.join("", Collections.nCopies(128, "order"));
+        byte[] json = ("{\"value\":\"" + value + "\"}").getBytes(StandardCharsets.UTF_8);
+        ByteArrayOutputStream compressed = new ByteArrayOutputStream();
+        try (GZIPOutputStream gzip = new GZIPOutputStream(compressed)) {
+            gzip.write(json);
+        }
+        assertTrue(compressed.size() < json.length);
+
+        try (InputStream decoded = new GZIPInputStream(new ByteArrayInputStream(compressed.toByteArray()))) {
+            MockHttpInputMessage message = new MockHttpInputMessage(decoded);
+            message.getHeaders().set(HttpHeaders.CONTENT_ENCODING, "gzip");
+            message.getHeaders().setContentLength(compressed.size());
+            JSONObject body = (JSONObject) new FastJsonHttpMessageConverter().read(JSONObject.class, message);
+            assertEquals(value, body.getString("value"));
+        }
+    }
+
     @Test
     public void test() throws Exception {
         FastJsonHttpMessageConverter messageConverter = new FastJsonHttpMessageConverter();
