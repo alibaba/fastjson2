@@ -110,6 +110,16 @@ public class JSONArray
         return null;
     }
 
+    static boolean startsWithArray(String str) {
+        for (int i = 0; i < str.length(); i++) {
+            char ch = str.charAt(i);
+            if (ch != ' ' && ch != '\t' && ch != '\n' && ch != '\r') {
+                return ch == '[';
+            }
+        }
+        return false;
+    }
+
     /**
      * Returns the {@link JSONArray} at the specified location in this {@link JSONArray}.
      *
@@ -135,7 +145,7 @@ public class JSONArray
                 return null;
             }
 
-            if (str.charAt(0) != '[') {
+            if (!startsWithArray(str)) {
                 return JSONArray.of(str);
             }
 

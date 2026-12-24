@@ -396,7 +396,7 @@ public class JSONObject
                 return null;
             }
 
-            if (str.charAt(0) != '[') {
+            if (!JSONArray.startsWithArray(str)) {
                 return JSONArray.of(str);
             }
 
