@@ -1022,24 +1022,17 @@ abstract class JSONPathSegment {
             if (object instanceof JSONPath.Sequence) {
                 List list = ((JSONPath.Sequence) object).values;
                 JSONArray values = new JSONArray(list.size());
-                if (context.next == null) {
-                    for (int i = 0; i < list.size(); i++) {
-                        Object item = list.get(i);
-                        if (item instanceof Map && !array) {
-                            values.addAll(((Map<?, ?>) item).values());
-                        } else if (item instanceof Collection) {
-                            Collection collection = (Collection) item;
-                            values.addAll(collection);
-                        } else {
-                            values.add(item);
-                        }
+                for (int i = 0; i < list.size(); i++) {
+                    Object item = list.get(i);
+                    if (item instanceof Map && !array) {
+                        values.addAll(((Map<?, ?>) item).values());
+                    } else if (item instanceof Collection) {
+                        values.addAll((Collection) item);
+                    } else {
+                        values.add(item);
                     }
-                    context.value = values;
-                    context.eval = true;
-                    return;
                 }
-
-                context.value = new JSONPath.Sequence(list);
+                context.value = context.next == null ? values : new JSONPath.Sequence(values);
                 context.eval = true;
                 return;
             }
@@ -1165,6 +1158,7 @@ abstract class JSONPathSegment {
                 return;
             }
 
+            boolean nextWildcard = context.next instanceof AllSegment;
             if (jsonReader.jsonb) {
                 List<Object> values = new JSONArray();
                 if (jsonReader.nextIfMatch(BC_OBJECT)) {
@@ -1180,7 +1174,8 @@ abstract class JSONPathSegment {
                         }
                     }
 
-                    context.value = values;
+                    context.value = nextWildcard ? new JSONPath.Sequence(values) : values;
+                    context.eval = nextWildcard;
                     return;
                 }
 
@@ -1252,7 +1247,7 @@ abstract class JSONPathSegment {
                     }
 
                     if (val instanceof Collection) {
-                        if (alwaysReturnList) {
+                        if (alwaysReturnList || (nextWildcard && !array)) {
                             values.add(val);
                         } else {
                             values.addAll((Collection) val);
@@ -1265,7 +1260,7 @@ abstract class JSONPathSegment {
                         jsonReader.next();
                     }
                 }
-                context.value = values;
+                context.value = nextWildcard ? new JSONPath.Sequence(values) : values;
                 context.eval = true;
                 return;
             }
