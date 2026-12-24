@@ -58,7 +58,7 @@ final class JSONPathSingleName
         }
 
         if (root instanceof Map) {
-            return ((Map<?, ?>) root).remove(name) != null;
+            return ((Map<?, ?>) root).keySet().remove(name);
         }
 
         ObjectReaderProvider provider = getReaderContext().getProvider();

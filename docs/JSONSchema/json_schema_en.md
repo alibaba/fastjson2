@@ -16,6 +16,10 @@ JSONSchemaBenchmark.networknt  thrpt    5   2.337 ± 0.007  ops/ms
 
 ## 2. Direct Validation by Constructing a JSONSchema Object
 
+Numeric enum members compare by value: a member written as `100.0` matches the integer `100` or
+`new BigDecimal("1E2")`. Numeric-looking strings remain strings, so `"100"` does not match a numeric
+member.
+
 ```java
 @Test
 public void test() {
@@ -72,6 +76,10 @@ public static class Point {
 
 ## 3. Configuring schema on JSONField
 Since version 2.0.4, you can configure a schema on the `JSONField` annotation to validate the input JSON data.
+
+`enum` also applies when the Java field supplies the type. For example, an `int status` field annotated
+with `@JSONField(schema = "{'enum':[1,2]}")` accepts only the listed values. If the schema declares
+`type` explicitly, both the type and enum membership must match.
 
 ```java
 public static class Point1 {
@@ -143,6 +151,11 @@ public void test2() {
 
 ## 5. Constructing JSONSchema from a Type
 When interacting between the backend and frontend, it is often necessary to convert a Java type into a JSONSchema and return it to the client.
+
+A schema can also be exported and reloaded with `JSONSchema.parseSchema(schema.toString())` or
+`JSONSchema.of(schema.toJSONObject())`. These forms preserve the `not`, `allOf`, `anyOf`, `oneOf`,
+`enum` and null-type constraints, including combinations nested in properties or array items.
+
 ```java
 @Test
 public void test() {

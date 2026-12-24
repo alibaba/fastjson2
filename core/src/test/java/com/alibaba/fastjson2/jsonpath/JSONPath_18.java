@@ -6,6 +6,9 @@ import com.alibaba.fastjson2.JSONReader;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigInteger;
+import java.util.Arrays;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -67,5 +70,17 @@ public class JSONPath_18 {
                         .eval(JSON.parseObject(str))
                         .toString()
         );
+    }
+
+    @Test
+    public void sumBeyondLongRange() {
+        JSONPath sum = JSONPath.of("$.sum()");
+        BigInteger max = BigInteger.valueOf(Long.MAX_VALUE);
+        BigInteger min = BigInteger.valueOf(Long.MIN_VALUE);
+        assertEquals(max.add(BigInteger.ONE), sum.eval(Arrays.asList(Long.MAX_VALUE, 1)));
+        assertEquals(min.subtract(BigInteger.ONE), sum.eval(new Object[]{Long.MIN_VALUE, -1}));
+        assertEquals(max.add(BigInteger.TEN), sum.eval(Arrays.asList(Long.MAX_VALUE, 1, null, 9)));
+        assertEquals(Long.MAX_VALUE, sum.eval(Arrays.asList(Long.MAX_VALUE - 1, 1)));
+        assertEquals(Long.MIN_VALUE, sum.eval(Arrays.asList(Long.MIN_VALUE + 1, -1)));
     }
 }

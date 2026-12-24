@@ -23,7 +23,6 @@ import com.alibaba.fastjson.util.TypeUtils;
 import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONFactory;
 import com.alibaba.fastjson2.JSONReader;
-import com.alibaba.fastjson2.JSONWriter;
 import com.alibaba.fastjson2.reader.ObjectReader;
 import com.alibaba.fastjson2.reader.ObjectReaderProvider;
 import com.alibaba.fastjson2.util.Wrapper;
@@ -986,10 +985,12 @@ public class JSONObject
 
     public <T> T toJavaObject(Type type) {
         if (type instanceof Class) {
-            return (T) JSONFactory.getDefaultObjectReaderProvider().getObjectReader(type).createInstance(this, 0L);
+            return (T) JSONFactory.getDefaultObjectReaderProvider()
+                    .getObjectReader(type)
+                    .createInstance(this, JSONReader.Feature.SupportSmartMatch.mask);
         }
         String str = com.alibaba.fastjson2.JSON.toJSONString(this);
-        return com.alibaba.fastjson2.JSON.parseObject(str, type);
+        return com.alibaba.fastjson2.JSON.parseObject(str, type, JSONReader.Feature.SupportSmartMatch);
     }
 
     public <T> T toJavaObject(Class<T> clazz) {
@@ -1024,7 +1025,7 @@ public class JSONObject
 
     @Override
     public String toString() {
-        return com.alibaba.fastjson2.JSON.toJSONString(this, JSONWriter.Feature.ReferenceDetection);
+        return super.toJSONString();
     }
 
     @Override

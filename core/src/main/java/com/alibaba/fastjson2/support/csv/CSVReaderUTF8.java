@@ -191,6 +191,9 @@ final class CSVReaderUTF8<T>
             this.lineEnd = lineSeparatorIndex != off && buf[lineSeparatorIndex - 1] == '\r'
                     ? lineSeparatorIndex - 1
                     : lineSeparatorIndex;
+            if (lineEnd > lineStart || (features & Feature.IgnoreEmptyLine.mask) == 0) {
+                rowCount++;
+            }
             this.off = lineSeparatorIndex + 1;
             return true;
         }
@@ -396,7 +399,7 @@ final class CSVReaderUTF8<T>
             valueSize++;
         }
 
-        if (valueSize > 0) {
+        if (valueSize > 0 || columnIndex > 0) {
             readValue(strings, columnIndex, valueSize, buf, valueStart, values, valueList);
         }
 
@@ -581,7 +584,7 @@ final class CSVReaderUTF8<T>
             valueSize++;
         }
 
-        if (valueSize > 0 || quote) {
+        if (valueSize > 0 || quote || columnIndex > 0) {
             Type type = types != null && columnIndex < types.length ? types[columnIndex] : null;
 
             Object value;
@@ -850,7 +853,7 @@ final class CSVReaderUTF8<T>
             valueSize++;
         }
 
-        if (valueSize > 0) {
+        if (valueSize > 0 || columnIndex > 0) {
             consumer.accept(rowCount, columnIndex, buf, valueStart, valueSize, charset);
         }
     }
@@ -929,7 +932,7 @@ final class CSVReaderUTF8<T>
             valueSize++;
         }
 
-        if (valueSize > 0) {
+        if (valueSize > 0 || quote || columnIndex > 0) {
             byte[] columnBuf = buf;
             int columnStart = 0;
             int columnSize = valueSize;

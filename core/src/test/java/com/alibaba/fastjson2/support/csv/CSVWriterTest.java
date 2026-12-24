@@ -1,5 +1,6 @@
 package com.alibaba.fastjson2.support.csv;
 
+import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.reader.ByteArrayValueConsumer;
 import com.alibaba.fastjson2.reader.CharArrayValueConsumer;
 import com.alibaba.fastjson2.util.DateUtils;
@@ -20,6 +21,8 @@ import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("util")
@@ -85,6 +88,43 @@ public class CSVWriterTest {
             CSVWriter writer2 = CSVWriter.of(new StringWriter());
             writer2.writeDecimal(decimal);
             assertEquals(decimal.toString(), writer2.toString());
+        }
+    }
+
+    @Test
+    public void writeHighPrecisionNumbers() throws IOException {
+        String prefix = StringUtils.repeat('x', 512 * 1024 - 31);
+        BigDecimal decimal = new BigDecimal("123456789012345678901234567890123456.78");
+        BigInteger large = BigInteger.TEN.pow(512 * 1024);
+        String expected = prefix + "," + decimal + ",end\n" + large + "," + large + ",end\n";
+
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        StringWriter chars = new StringWriter();
+        try (CSVWriter utf8 = CSVWriter.of(bytes);
+                CSVWriter utf16 = CSVWriter.of(chars)) {
+            for (CSVWriter writer : Arrays.asList(utf8, utf16)) {
+                writer.writeLine(prefix, decimal, "end");
+                writer.writeLine(new BigDecimal(large), large, "end");
+            }
+        }
+        assertEquals(expected, bytes.toString(StandardCharsets.UTF_8.name()));
+        assertEquals(expected, chars.toString());
+    }
+
+    @Test
+    public void writeOversizedDecimalPreservesFailure() throws IOException {
+        IOException failure = new IOException("write failed");
+        Writer out = new BufferedWriter(new StringWriter()) {
+            @Override
+            public void write(String str) throws IOException {
+                throw failure;
+            }
+        };
+
+        BigDecimal value = new BigDecimal(BigInteger.TEN.pow(512 * 1024));
+        try (CSVWriter writer = CSVWriter.of(out)) {
+            JSONException error = assertThrows(JSONException.class, () -> writer.writeDecimal(value));
+            assertSame(failure, error.getCause());
         }
     }
 
@@ -454,6 +494,24 @@ public class CSVWriterTest {
             writer.writeString(StringUtils.repeat('1', 65537)); // java.lang.StringIndexOutOfBoundsException: offset 65535, count 65537, length 65536
         }
     }
+
+    @Test
+    public void writeQuotedFieldAcrossBuffers() throws IOException {
+        String padding = StringUtils.repeat('x', 512 * 1024);
+        String value = padding + ",\"tail";
+        String expected = "first,\"" + padding + ",\"\"tail\",next\n";
+
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        StringWriter chars = new StringWriter();
+        try (CSVWriter utf8 = CSVWriter.of(bytes);
+                CSVWriter utf16 = CSVWriter.of(chars)) {
+            utf8.writeLine("first", value, "next");
+            utf16.writeLine("first", value, "next");
+        }
+        assertEquals(expected, bytes.toString(StandardCharsets.UTF_8.name()));
+        assertEquals(expected, chars.toString());
+    }
+
     public static class Bean {
         public int id;
         public String name;

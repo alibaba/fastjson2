@@ -30,6 +30,7 @@ class JSONReaderUTF8
             INPUT_CODE_UTF8_2 = 2,
             INPUT_CODE_UTF8_3 = 3,
             INPUT_CODE_UTF8_4 = 4,
+            INPUT_CODE_UTF8_3_CHECKED = 5,
             INPUT_CODE_ERROR = -1;
 
     protected static final byte[] INPUT_CODES;
@@ -44,9 +45,14 @@ class JSONReaderUTF8
             byte code;
             // We'll add number of bytes needed for decoding
             if ((c & 0xE0) == 0xC0) { // 2 bytes (0x0080 - 0x07FF)
-                code = INPUT_CODE_UTF8_2;
+                // 0xC0 and 0xC1 only encode values that already fit in a single byte, so a
+                // 2 byte sequence starting with them is a non-shortest form, never valid
+                code = c < 0xC2 ? INPUT_CODE_ERROR : INPUT_CODE_UTF8_2;
             } else if ((c & 0xF0) == 0xE0) { // 3 bytes (0x0800 - 0xFFFF)
-                code = INPUT_CODE_UTF8_3;
+                // 0xE0 is the only 3 byte lead that can start a non-shortest form and 0xED
+                // the only one that can reach the surrogate range, so those two decode
+                // through char2_utf8; the rest keep the unchecked fast path
+                code = c == 0xE0 || c == 0xED ? INPUT_CODE_UTF8_3_CHECKED : INPUT_CODE_UTF8_3;
             } else if ((c & 0xF8) == 0xF0) {
                 // 4 bytes; double-char with surrogates and all...
                 code = INPUT_CODE_UTF8_4;
@@ -207,17 +213,24 @@ class JSONReaderUTF8
     }
 
     static int char2_utf8(int ch, int char2, int offset) {
-        if ((char2 & 0xC0) != 0x80) {
+        int c = ((ch & 0x1F) << 6) | (char2 & 0x3F);
+        // c < 0x80 is a non-shortest form: lead bytes 0xC0 and 0xC1 encode only values that
+        // already fit in a single byte, so they never appear in well formed UTF-8
+        if ((char2 & 0xC0) != 0x80 || c < 0x80) {
             throw new JSONException("malformed input around byte " + offset);
         }
-        return ((ch & 0x1F) << 6) | (char2 & 0x3F);
+        return c;
     }
 
     static int char2_utf8(int ch, int char2, int char3, int offset) {
-        if (((char2 & 0xC0) != 0x80) || ((char3 & 0xC0) != 0x80)) {
+        int c = ((ch & 0x0F) << 12) | ((char2 & 0x3F) << 6) | (char3 & 0x3F);
+        // c < 0x800 is a non-shortest form, and D800-DFFF is the surrogate range, which has
+        // no UTF-8 encoding and would otherwise decode to an unpaired surrogate
+        if (((char2 & 0xC0) != 0x80) || ((char3 & 0xC0) != 0x80)
+                || c < 0x800 || (c & 0xF800) == 0xD800) {
             throw new JSONException("malformed input around byte " + offset);
         }
-        return (((ch & 0x0F) << 12) | ((char2 & 0x3F) << 6) | (char3 & 0x3F));
+        return c;
     }
 
     static void char2_utf8(byte[] bytes, int offset, int c, char[] chars, int charPos) {
@@ -534,6 +547,9 @@ class JSONReaderUTF8
     public long readFieldNameHashCodeUnquote() {
         this.nameEscape = false;
         int offset = this.offset, end = this.end;
+        if (offset > end) {
+            throw error("illegal input");
+        }
         final byte[] bytes = this.bytes;
         int ch = this.ch;
         this.nameBegin = offset - 1;
@@ -580,7 +596,7 @@ class JSONReaderUTF8
 
             if (ch == '\\') {
                 nameEscape = true;
-                ch = (char) bytes[offset++];
+                ch = (char) byteAfterEscape(offset++);
                 switch (ch) {
                     case 'u': {
                         ch = hexDigit4(bytes, offset, end);
@@ -588,7 +604,7 @@ class JSONReaderUTF8
                         break;
                     }
                     case 'x': {
-                        ch = char2(bytes[offset], bytes[offset + 1]);
+                        ch = char2(bytes, offset, end);
                         offset += 2;
                         break;
                     }
@@ -665,7 +681,7 @@ class JSONReaderUTF8
             for (int i = 0; ; ++i) {
                 if (ch == '\\') {
                     nameEscape = true;
-                    ch = bytes[offset++];
+                    ch = byteAfterEscape(offset++);
                     switch (ch) {
                         case 'u': {
                             ch = hexDigit4(bytes, offset, end);
@@ -673,7 +689,7 @@ class JSONReaderUTF8
                             break;
                         }
                         case 'x': {
-                            ch = char2(bytes[offset], bytes[offset + 1]);
+                            ch = char2(bytes, offset, end);
                             offset += 2;
                             break;
                         }
@@ -2619,7 +2635,7 @@ class JSONReaderUTF8
 
                 if (ch == '\\') {
                     nameEscape = true;
-                    ch = bytes[++offset];
+                    ch = byteAfterEscape(++offset);
                     switch (ch) {
                         case 'u': {
                             ch = hexDigit4(bytes, offset + 1, end);
@@ -2627,7 +2643,7 @@ class JSONReaderUTF8
                             break;
                         }
                         case 'x': {
-                            ch = char2(bytes[offset + 1], bytes[offset + 2]);
+                            ch = char2(bytes, offset + 1, end);
                             offset += 2;
                             break;
                         }
@@ -2666,7 +2682,7 @@ class JSONReaderUTF8
                 ch = bytes[offset];
                 if (ch == '\\') {
                     nameEscape = true;
-                    ch = bytes[++offset];
+                    ch = byteAfterEscape(++offset);
                     switch (ch) {
                         case 'u': {
                             ch = hexDigit4(bytes, offset + 1, end);
@@ -2674,7 +2690,7 @@ class JSONReaderUTF8
                             break;
                         }
                         case 'x': {
-                            ch = char2(bytes[offset + 1], bytes[offset + 2]);
+                            ch = char2(bytes, offset + 1, end);
                             offset += 2;
                             break;
                         }
@@ -2853,7 +2869,7 @@ class JSONReaderUTF8
 
             if (ch == '\\') {
                 nameEscape = true;
-                ch = bytes[++offset];
+                ch = byteAfterEscape(++offset);
                 switch (ch) {
                     case 'u': {
                         ch = hexDigit4(bytes, offset + 1, end);
@@ -2861,7 +2877,7 @@ class JSONReaderUTF8
                         break;
                     }
                     case 'x': {
-                        ch = char2(bytes[offset + 1], bytes[offset + 2]);
+                        ch = char2(bytes, offset + 1, end);
                         offset += 2;
                         break;
                     }
@@ -2893,7 +2909,7 @@ class JSONReaderUTF8
                 ch = bytes[offset];
                 if (ch == '\\') {
                     nameEscape = true;
-                    ch = bytes[++offset];
+                    ch = byteAfterEscape(++offset);
                     switch (ch) {
                         case 'u': {
                             ch = hexDigit4(bytes, offset + 1, end);
@@ -2901,7 +2917,7 @@ class JSONReaderUTF8
                             break;
                         }
                         case 'x': {
-                            ch = char2(bytes[offset + 1], bytes[offset + 2]);
+                            ch = char2(bytes, offset + 1, end);
                             offset += 2;
                             break;
                         }
@@ -3017,7 +3033,7 @@ class JSONReaderUTF8
             int ch = bytes[offset];
 
             if (ch == '\\') {
-                ch = bytes[++offset];
+                ch = byteAfterEscape(++offset);
                 switch (ch) {
                     case 'u': {
                         ch = hexDigit4(bytes, offset + 1, end);
@@ -3025,7 +3041,7 @@ class JSONReaderUTF8
                         break;
                     }
                     case 'x': {
-                        ch = char2(bytes[offset + 1], bytes[offset + 2]);
+                        ch = char2(bytes, offset + 1, end);
                         offset += 2;
                         break;
                     }
@@ -3089,7 +3105,7 @@ class JSONReaderUTF8
         for (; ; ) {
             int ch = bytes[offset];
             if (ch == '\\') {
-                ch = bytes[++offset];
+                ch = byteAfterEscape(++offset);
                 switch (ch) {
                     case 'u': {
                         ch = hexDigit4(bytes, offset + 1, end);
@@ -3097,7 +3113,7 @@ class JSONReaderUTF8
                         break;
                     }
                     case 'x': {
-                        ch = char2(bytes[offset + 1], bytes[offset + 2]);
+                        ch = char2(bytes, offset + 1, end);
                         offset += 2;
                         break;
                     }
@@ -3122,16 +3138,12 @@ class JSONReaderUTF8
                         case 12:
                         case 13: {
                             /* 110x xxxx   10xx xxxx*/
-                            int c2 = bytes[offset + 1];
-                            ch = ((ch & 0x1F) << 6) | (c2 & 0x3F);
+                            ch = char2_utf8(ch, bytes[offset + 1], offset);
                             offset += 2;
                             break;
                         }
                         case 14: {
-                            int c2 = bytes[offset + 1];
-                            int c3 = bytes[offset + 2];
-                            ch = ((ch & 0x0F) << 12) | ((c2 & 0x3F) << 6) | (c3 & 0x3F);
-
+                            ch = char2_utf8(ch, bytes[offset + 1], bytes[offset + 2], offset);
                             offset += 3;
                             break;
                         }
@@ -3248,7 +3260,7 @@ class JSONReaderUTF8
             }
 
             if (ch == '\\') {
-                ch = (char) bytes[++offset];
+                ch = byteAfterEscape(++offset);
                 switch (ch) {
                     case 'u': {
                         ch = hexDigit4(bytes, offset + 1, end);
@@ -3256,7 +3268,7 @@ class JSONReaderUTF8
                         break;
                     }
                     case 'x': {
-                        ch = char2(bytes[offset + 1], bytes[offset + 2]);
+                        ch = char2(bytes, offset + 1, end);
                         offset += 2;
                         break;
                     }
@@ -3310,8 +3322,9 @@ class JSONReaderUTF8
             int ch = bytes[offset];
             if (ch == '\\') {
                 nameEscape = true;
-                ch = bytes[offset + 1];
+                ch = byteAfterEscape(offset + 1);
                 offset += (ch == 'u' ? 6 : (ch == 'x' ? 4 : 2));
+                checkEscapeEnd(offset);
                 continue;
             }
 
@@ -3326,8 +3339,11 @@ class JSONReaderUTF8
                 }
 
                 while (ch <= ' ' && ((1L << ch) & SPACE) != 0) {
-                    offset++;
-                    ch = bytes[offset] & 0xff;
+                    if (offset + 1 >= end) {
+                        ch = EOI;
+                        break;
+                    }
+                    ch = bytes[++offset] & 0xff;
                 }
                 if (ch != ':') {
                     throw syntaxError(offset, ch);
@@ -4148,7 +4164,7 @@ class JSONReaderUTF8
             int c = bytes[offset];
             if (c == '\\') {
                 valueEscape = true;
-                c = bytes[++offset];
+                c = byteAfterEscape(++offset);
                 switch (c) {
                     case 'u': {
                         offset += 4;
@@ -4162,6 +4178,7 @@ class JSONReaderUTF8
                         break;
                 }
                 offset++;
+                checkEscapeEnd(offset);
                 continue;
             }
 
@@ -4203,7 +4220,7 @@ class JSONReaderUTF8
             for (int i = 0, end = this.end; ; ++i) {
                 int c = bytes[offset];
                 if (c == '\\') {
-                    c = bytes[++offset];
+                    c = byteAfterEscape(++offset);
                     switch (c) {
                         case 'u': {
                             c = hexDigit4(bytes, offset + 1, end);
@@ -4211,7 +4228,7 @@ class JSONReaderUTF8
                             break;
                         }
                         case 'x': {
-                            c = char2(bytes[offset + 1], bytes[offset + 2]);
+                            c = char2(bytes, offset + 1, end);
                             offset += 2;
                             break;
                         }
@@ -4236,16 +4253,12 @@ class JSONReaderUTF8
                     case 12:
                     case 13: {
                         /* 110x xxxx   10xx xxxx*/
-                        chars[i] = (char) (
-                                ((c & 0x1F) << 6) | (bytes[offset + 1] & 0x3F));
+                        chars[i] = (char) char2_utf8(c, bytes[offset + 1], offset);
                         offset += 2;
                         break;
                     }
                     case 14: {
-                        chars[i] = (char)
-                                (((c & 0x0F) << 12) |
-                                        ((bytes[offset + 1] & 0x3F) << 6) |
-                                        ((bytes[offset + 2] & 0x3F)));
+                        chars[i] = (char) char2_utf8(c, bytes[offset + 1], bytes[offset + 2], offset);
                         offset += 3;
                         break;
                     }
@@ -4332,8 +4345,9 @@ class JSONReaderUTF8
             int c = bytes[offset];
             if (c == '\\') {
                 valueEscape = true;
-                c = bytes[offset + 1];
+                c = byteAfterEscape(offset + 1);
                 offset += (c == 'u' ? 6 : (c == 'x' ? 4 : 2));
+                checkEscapeEnd(offset);
                 continue;
             }
 
@@ -4379,7 +4393,7 @@ class JSONReaderUTF8
             for (int i = 0; ; ++i) {
                 int c = bytes[offset];
                 if (c == '\\') {
-                    c = bytes[++offset];
+                    c = byteAfterEscape(++offset);
                     switch (c) {
                         case 'u': {
                             c = hexDigit4(bytes, offset + 1, end);
@@ -4387,7 +4401,7 @@ class JSONReaderUTF8
                             break;
                         }
                         case 'x': {
-                            c = char2(bytes[offset + 1], bytes[offset + 2]);
+                            c = char2(bytes, offset + 1, end);
                             offset += 2;
                             break;
                         }
@@ -4411,20 +4425,13 @@ class JSONReaderUTF8
                             case 12:
                             case 13: {
                                 /* 110x xxxx   10xx xxxx*/
-                                offset++;
-                                int c2 = bytes[offset++];
-                                chars[i] = (char) (
-                                        ((c & 0x1F) << 6) | (c2 & 0x3F));
+                                chars[i] = (char) char2_utf8(c, bytes[offset + 1], offset);
+                                offset += 2;
                                 break;
                             }
                             case 14: {
-                                offset++;
-                                int c2 = bytes[offset++];
-                                int c3 = bytes[offset++];
-                                chars[i] = (char)
-                                        (((c & 0x0F) << 12) |
-                                                ((c2 & 0x3F) << 6) |
-                                                (c3 & 0x3F));
+                                chars[i] = (char) char2_utf8(c, bytes[offset + 1], bytes[offset + 2], offset);
+                                offset += 3;
                                 break;
                             }
                             default: {
@@ -4488,6 +4495,26 @@ class JSONReaderUTF8
         }
 
         stringValue = str;
+    }
+
+    private int byteAfterEscape(int offset) {
+        if (offset >= end) {
+            throw error("invalid escape character EOI");
+        }
+        return bytes[offset];
+    }
+
+    private char char2(byte[] bytes, int offset, int end) {
+        if (offset + 1 >= end) {
+            throw error("invalid escape character EOI");
+        }
+        return char2(bytes[offset], bytes[offset + 1]);
+    }
+
+    private void checkEscapeEnd(int offset) {
+        if (offset >= end) {
+            throw error("invalid escape character EOI");
+        }
     }
 
     @Override
@@ -4685,13 +4712,13 @@ class JSONReaderUTF8
      * rejects; the advances themselves are unchanged.
      */
     private static int skipEscape(JSONReaderUTF8 jsonReader, byte[] bytes, int slashIndex, int end) {
-        int ch = bytes[slashIndex + 1];
+        int ch = jsonReader.byteAfterEscape(slashIndex + 1);
         if (ch == 'u') {
             hexDigit4(bytes, slashIndex + 2, end);
             return slashIndex + 6;
         }
         if (ch == 'x') {
-            char2(bytes[slashIndex + 2], bytes[slashIndex + 3]);
+            jsonReader.char2(bytes, slashIndex + 2, end);
             return slashIndex + 4;
         }
         if (ch != '\\' && ch != '"' && ch != 'n') {
@@ -4705,7 +4732,7 @@ class JSONReaderUTF8
         offset++;
         for (; ; ) {
             if (ch == '\\') {
-                ch = bytes[offset++];
+                ch = jsonReader.byteAfterEscape(offset++);
                 if (ch == 'u') {
                     hexDigit4(bytes, offset, jsonReader.end);
                     offset += 4;
@@ -4715,7 +4742,7 @@ class JSONReaderUTF8
                 } else if (ch != '\\' && ch != '"') {
                     jsonReader.char1(ch);
                 }
-                ch = bytes[offset++];
+                ch = jsonReader.byteAfterEscape(offset++);
                 continue;
             }
             if (ch == quote) {
@@ -5040,21 +5067,12 @@ class JSONReaderUTF8
                     case 12:
                     case 13: {
                         /* 110x xxxx   10xx xxxx*/
-                        int char2 = bytes[offset + 1];
-                        if ((char2 & 0xC0) != 0x80) {
-                            throw new JSONException("malformed input around byte " + offset);
-                        }
-                        c = (((c & 0x1F) << 6) | (char2 & 0x3F));
+                        c = char2_utf8(c, bytes[offset + 1], offset);
                         offset += 2;
                         break;
                     }
                     case 14: {
-                        int char2 = bytes[offset + 1];
-                        int char3 = bytes[offset + 2];
-                        if (((char2 & 0xC0) != 0x80) || ((char3 & 0xC0) != 0x80)) {
-                            throw new JSONException("malformed input around byte " + (offset + 2));
-                        }
-                        c = (((c & 0x0F) << 12) | ((char2 & 0x3F) << 6) | ((char3 & 0x3F)));
+                        c = char2_utf8(c, bytes[offset + 1], bytes[offset + 2], offset);
                         offset += 3;
                         break;
                     }
@@ -5095,7 +5113,7 @@ class JSONReaderUTF8
             }
 
             if (c == '\\') {
-                c = (char) bytes[++offset];
+                c = (char) byteAfterEscape(++offset);
                 switch (c) {
                     case 'u': {
                         c = hexDigit4(bytes, offset + 1, end);
@@ -5103,7 +5121,7 @@ class JSONReaderUTF8
                         break;
                     }
                     case 'x': {
-                        c = char2(bytes[offset + 1], bytes[offset + 2]);
+                        c = char2(bytes, offset + 1, end);
                         offset += 2;
                         break;
                     }
@@ -5149,7 +5167,7 @@ class JSONReaderUTF8
             boolean endOfComment = false;
             if (multi) {
                 if (ch == '*'
-                        && offset <= end && bytes[offset] == '/') {
+                        && offset < end && bytes[offset] == '/') {
                     offset++;
                     endOfComment = true;
                 }
@@ -5317,12 +5335,12 @@ class JSONReaderUTF8
                         if (c == quote) {
                             break LOOP;
                         } else {
-                            c = bytes[offset++];
+                            c = byteAfterEscape(offset++);
                             if (c == 'u') {
                                 c = (char) hexDigit4(bytes, offset, end);
                                 offset += 4;
                             } else if (c == 'x') {
-                                c = char2(bytes[offset], bytes[offset + 1]);
+                                c = char2(bytes, offset, end);
                                 offset += 2;
                             } else {
                                 c = char1(c);
@@ -5339,6 +5357,10 @@ class JSONReaderUTF8
                         break;
                     case INPUT_CODE_UTF8_3:
                         strBuf[stroff] = (char) (((c & 0x0F) << 12) | ((bytes[offset] & 0x3F) << 6) | (bytes[offset + 1] & 0x3F));
+                        offset += 2;
+                        break;
+                    case INPUT_CODE_UTF8_3_CHECKED:
+                        strBuf[stroff] = (char) char2_utf8(c, bytes[offset], bytes[offset + 1], offset);
                         offset += 2;
                         break;
                     case INPUT_CODE_UTF8_4:
@@ -5509,13 +5531,17 @@ class JSONReaderUTF8
         if (ch == 'e' || ch == 'E') {
             boolean negativeExp = false;
             int expValue = 0;
-            ch = bytes[offset++];
+            ch = offset == end ? EOI : bytes[offset++];
 
             if (ch == '-') {
                 negativeExp = true;
-                ch = bytes[offset++];
+                ch = offset == end ? EOI : bytes[offset++];
             } else if (ch == '+') {
-                ch = (char) bytes[offset++];
+                ch = offset == end ? EOI : (char) bytes[offset++];
+            }
+
+            if (quote == 0 && (ch < '0' || ch > '9')) {
+                throw new JSONException(info("illegal input"));
             }
 
             while (ch >= '0' && ch <= '9') {
@@ -6984,6 +7010,9 @@ class JSONReaderUTF8
         if (quote != 0) {
             if (ch != quote) {
                 String str = readString();
+                if (str != null && str.length() > MAX_NUMBER_DIGITS) {
+                    checkNumberDigits(str.toCharArray(), 0, str.length());
+                }
                 try {
                     return TypeUtils.toBigDecimal(str);
                 } catch (NumberFormatException e) {
@@ -7000,6 +7029,9 @@ class JSONReaderUTF8
             }
 
             if (!value) {
+                if (len > MAX_NUMBER_DIGITS) {
+                    checkNumberDigits(bytes, start - 1, len);
+                }
                 decimal = TypeUtils.parseBigDecimal(bytes, start - 1, len);
             }
 
@@ -7685,8 +7717,8 @@ class JSONReaderUTF8
         }
 
         int slashIndex = indexOfSlash(this, bytes, offset, end);
-        if (slashIndex != -1) {
-            throw error("invalid base64 string");
+        if (slashIndex >= 0 && slashIndex < index) {
+            return super.readBase64();
         }
 
         byte[] decoded;

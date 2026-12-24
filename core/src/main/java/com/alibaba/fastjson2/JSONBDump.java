@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -386,6 +387,16 @@ final class JSONBDump {
             }
             case BC_REFERENCE: {
                 dumpReference();
+                break;
+            }
+            case BC_LOCAL_TIME: {
+                int hour = bytes[offset++];
+                int minute = bytes[offset++];
+                int second = bytes[offset++];
+                int nano = readInt32Value();
+
+                LocalTime localTime = LocalTime.of(hour, minute, second, nano);
+                jsonWriter.writeLocalTime(localTime);
                 break;
             }
             case BC_LOCAL_DATETIME: {
