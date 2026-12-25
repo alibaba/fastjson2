@@ -1372,7 +1372,7 @@ public abstract class BeanUtils {
             case "UpperCaseWithDots":
                 return dots(methodName, prefixLength, true);
             case "LowerCase":
-                return methodName.substring(prefixLength).toLowerCase();
+                return methodName.substring(prefixLength).toLowerCase(Locale.ROOT);
             case "LowerCaseWithUnderScores":
                 return underScores(methodName, prefixLength, false);
             case "LowerCaseWithDashes":
@@ -1557,7 +1557,7 @@ public abstract class BeanUtils {
             case "UpperCamelCaseWithSpaces":
                 return upperCamelWith(methodName, prefixLength, ' ');
             case "UpperCase":
-                return methodName.substring(prefixLength).toUpperCase();
+                return methodName.substring(prefixLength).toUpperCase(Locale.ROOT);
             case "UpperCaseWithDashes":
                 return dashes(methodName, prefixLength, true);
             case "UpperCaseWithDots":
@@ -1592,7 +1592,7 @@ public abstract class BeanUtils {
             case "UpperCamelCaseWithDots":
                 return upperCamelWith(methodName, prefixLength, '.');
             case "LowerCase":
-                return methodName.substring(prefixLength).toLowerCase();
+                return methodName.substring(prefixLength).toLowerCase(Locale.ROOT);
             case "LowerCaseWithUnderScores":
                 return underScores(methodName, prefixLength, false);
             case "LowerCaseWithDashes":
@@ -1686,9 +1686,9 @@ public abstract class BeanUtils {
             case "LowerCaseWithDots":
                 return dots(methodName, 0, false);
             case "UpperCase":
-                return methodName.toUpperCase();
+                return methodName.toUpperCase(Locale.ROOT);
             case "LowerCase":
-                return methodName.toLowerCase();
+                return methodName.toLowerCase(Locale.ROOT);
             case "UpperCamelCaseWithSpaces":
                 return upperCamelWith(methodName, 0, ' ');
             case "UpperCamelCaseWithUnderScores":
