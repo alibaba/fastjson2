@@ -1808,7 +1808,7 @@ public class ObjectReaderCreatorASM
             mw.iconst_n(typeKeyLength);
             mw.iconst_n(context.fieldNameCharLengthMin);
             mw.iconst_n(context.fieldNameCharLengthMax);
-            mw.invokevirtual(TYPE_JSON_READER, fieldReaderArray.length <= 2 ? "readFieldNameHashCodeE" : "readFieldNameHashCode", "(III)J");
+            mw.invokevirtual(TYPE_JSON_READER, fieldReaderArray.length <= 2 && context.fieldNameLengthMin != -1 ? "readFieldNameHashCodeE" : "readFieldNameHashCode", "(III)J");
             mw.dup2();
             mw.lstore(HASH_CODE64);
 
@@ -4160,9 +4160,10 @@ public class ObjectReaderCreatorASM
                 } else {
                     charLenMin = Math.min(charLen, charLenMin);
                 }
-                charLenMax = Math.max(charLen, charLenMax);
 
                 byte[] nameUTF8 = fieldReader.fieldName.getBytes(StandardCharsets.UTF_8);
+                // JSONReaderUTF8 compares this limit with the length in bytes
+                charLenMax = Math.max(nameUTF8.length, charLenMax);
                 int fieldNameLength = nameUTF8.length;
                 for (byte ch : nameUTF8) {
                     if (ch <= 0) {
