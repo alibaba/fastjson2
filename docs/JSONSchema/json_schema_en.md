@@ -20,6 +20,10 @@ Numeric enum members compare by value: a member written as `100.0` matches the i
 `new BigDecimal("1E2")`. Numeric-looking strings remain strings, so `"100"` does not match a numeric
 member.
 
+For arrays, `{"contains":{"minimum":5}}` accepts `[3,5]` and rejects `[3,4]`.
+`{"contains":true}` accepts any nonempty array, while `{"contains":false}` rejects every array.
+Add `"type":"array"` to reject non-array values as well.
+
 ```java
 @Test
 public void test() {

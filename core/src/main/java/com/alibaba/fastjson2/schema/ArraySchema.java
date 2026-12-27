@@ -126,7 +126,14 @@ public final class ArraySchema
             }
         }
 
-        this.contains = input.getObject("contains", JSONSchema::of);
+        Object contains = input.get("contains");
+        if (contains == null) {
+            this.contains = null;
+        } else if (contains instanceof Boolean) {
+            this.contains = (Boolean) contains ? Any.INSTANCE : Any.NOT_ANY;
+        } else {
+            this.contains = input.getObject("contains", JSONSchema::of);
+        }
         this.minContains = input.getIntValue("minContains", -1);
         this.maxContains = input.getIntValue("maxContains", -1);
 

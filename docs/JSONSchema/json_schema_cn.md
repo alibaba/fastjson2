@@ -19,6 +19,10 @@ JSONSchemaBenchmark.networknt  thrpt    5   2.337 ± 0.007  ops/ms
 数值枚举成员按数值比较：`100.0` 可以匹配整数 `100` 或 `new BigDecimal("1E2")`。
 形似数字的字符串仍按字符串处理，因此 `"100"` 不会匹配数值成员。
 
+校验数组时，`{"contains":{"minimum":5}}` 允许 `[3,5]`，拒绝 `[3,4]`。
+`{"contains":true}` 允许任意非空数组，`{"contains":false}` 拒绝所有数组。
+如果还要拒绝非数组值，请加上 `"type":"array"`。
+
 ```java
 @Test
 public void test() {
