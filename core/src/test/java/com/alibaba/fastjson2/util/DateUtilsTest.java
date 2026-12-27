@@ -2959,5 +2959,11 @@ public class DateUtilsTest {
                 DateUtils.toString(Instant.parse("1991-04-13T18:30:00Z").toEpochMilli(), true, SHANGHAI_ZONE_ID));
         assertEquals("1991-09-15 01:30:00+08:00",
                 DateUtils.toString(Instant.parse("1991-09-14T17:30:00Z").toEpochMilli(), true, SHANGHAI_ZONE_ID));
+        // reverse direction: parsing compares local wall-clock fields, so 00:30 on
+        // 1991-09-15 is still before the fall-back and keeps the +09:00 offset
+        assertEquals(Instant.parse("1991-09-14T15:30:00Z").toEpochMilli(),
+                DateUtils.parseMillisYMDHMS19("1991-09-15 00:30:00", SHANGHAI_ZONE_ID));
+        assertEquals(Instant.parse("1991-09-14T18:30:00Z").toEpochMilli(),
+                DateUtils.parseMillisYMDHMS19("1991-09-15 02:30:00", SHANGHAI_ZONE_ID));
     }
 }
