@@ -5869,7 +5869,7 @@ public class DateUtils {
             zoneId = DEFAULT_ZONE_ID;
         }
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684867600; // transition instant, epoch seconds
+        long SECONDS_1991_09_15_02 = 684900000; // local wall-clock cutoff: utcSeconds still holds local fields here
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -6195,7 +6195,7 @@ public class DateUtils {
             zoneId = DEFAULT_ZONE_ID;
         }
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0); local wall-clock cutoff
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -6375,7 +6375,7 @@ public class DateUtils {
         int zoneOffsetTotalSeconds;
 
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0); local wall-clock cutoff
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -6770,7 +6770,7 @@ public class DateUtils {
             zoneId = DEFAULT_ZONE_ID;
         }
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0); local wall-clock cutoff
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -7105,7 +7105,7 @@ public class DateUtils {
             zoneId = DEFAULT_ZONE_ID;
         }
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0); local wall-clock cutoff
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -7441,7 +7441,7 @@ public class DateUtils {
             zoneId = DEFAULT_ZONE_ID;
         }
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0); local wall-clock cutoff
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
@@ -7699,7 +7699,7 @@ public class DateUtils {
         int zoneOffsetTotalSeconds;
 
         boolean shanghai = zoneId == SHANGHAI_ZONE_ID || zoneId.getRules() == SHANGHAI_ZONE_RULES;
-        long SECONDS_1991_09_15_02 = 684867600; // utcMillis(1991, 9, 15, 2, 0, 0);
+        long SECONDS_1991_09_15_02 = 684900000; // utcMillis(1991, 9, 15, 2, 0, 0); local wall-clock cutoff
         if (shanghai && utcSeconds >= SECONDS_1991_09_15_02) {
             zoneOffsetTotalSeconds = 28800; // OFFSET_0800_TOTAL_SECONDS
         } else if (zoneId == ZoneOffset.UTC || "UTC".equals(zoneId.getId())) {
