@@ -564,6 +564,7 @@ public abstract class JSONSchema {
                     || input.containsKey("items")
                     || input.containsKey("prefixItems")
                     || input.containsKey("uniqueItems")
+                    || input.containsKey("contains")
                     || input.containsKey("maxContains")
                     || input.containsKey("minContains")
             ) {

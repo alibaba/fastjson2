@@ -34,6 +34,11 @@ public class JSONSchemaResourceTest {
 //    }
 
     @Test
+    public void test_draft2020_contains() {
+        runTest("schema/draft2020-12/contains.json");
+    }
+
+    @Test
     public void test_draft2020_enum() {
         runTest("schema/draft2020-12/enum.json");
     }
