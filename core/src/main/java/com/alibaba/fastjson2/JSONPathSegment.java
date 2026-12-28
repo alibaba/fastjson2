@@ -188,7 +188,7 @@ abstract class JSONPathSegment {
                     random = new Random();
                 }
 
-                int randomIndex = random.nextInt() % array.length;
+                int randomIndex = random.nextInt(array.length);
                 context.value = array[randomIndex];
                 context.eval = true;
                 return;

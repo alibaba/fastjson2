@@ -9,6 +9,9 @@ import com.alibaba.fastjson2.JSONReader;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @Tag("jsonpath")
@@ -21,6 +24,16 @@ public class RandomIndexTest {
             assertNotNull(
                     jsonPath.eval(array)
             );
+        }
+    }
+
+    @Test
+    public void testEvalRandomIndexObjectArray() {
+        String[] colors = {"red", "green", "blue"};
+        List<String> expected = Arrays.asList(colors);
+        JSONPath path = JSONPath.of("$[randomIndex()]");
+        for (int i = 0; i < 100; i++) {
+            assertTrue(expected.contains(path.eval(colors)));
         }
     }
 
