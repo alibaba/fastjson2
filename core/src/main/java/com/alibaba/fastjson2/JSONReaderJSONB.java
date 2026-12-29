@@ -352,6 +352,18 @@ final class JSONReaderJSONB
 
     @Override
     public Map<String, Object> readObject() {
+        level++;
+        if (level >= context.maxLevel) {
+            throw new JSONException("level too large : " + level);
+        }
+        try {
+            return readObjectLevelChecked();
+        } finally {
+            level--;
+        }
+    }
+
+    private Map<String, Object> readObjectLevelChecked() {
         final int end = this.end;
         final byte[] bytes = this.bytes;
         final long features = context.features;
@@ -578,6 +590,18 @@ final class JSONReaderJSONB
 
     @Override
     public Object readAny() {
+        level++;
+        if (level >= context.maxLevel) {
+            throw new JSONException("level too large : " + level);
+        }
+        try {
+            return readAnyLevelChecked();
+        } finally {
+            level--;
+        }
+    }
+
+    private Object readAnyLevelChecked() {
         int end = this.end;
         byte[] bytes = this.bytes;
         if (offset >= bytes.length) {
@@ -1102,6 +1126,18 @@ final class JSONReaderJSONB
 
     @Override
     public List readArray() {
+        level++;
+        if (level >= context.maxLevel) {
+            throw new JSONException("level too large : " + level);
+        }
+        try {
+            return readArrayLevelChecked();
+        } finally {
+            level--;
+        }
+    }
+
+    private List readArrayLevelChecked() {
         int entryCnt = startArray();
         JSONArray array = new JSONArray(entryCnt);
         for (int i = 0; i < entryCnt; i++) {
