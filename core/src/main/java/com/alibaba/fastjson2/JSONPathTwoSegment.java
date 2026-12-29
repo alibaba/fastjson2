@@ -134,7 +134,9 @@ class JSONPathTwoSegment
             if (root instanceof Map && first instanceof JSONPathSegmentName) {
                 ((Map) root).put(((JSONPathSegmentName) first).name, emptyValue);
             } else if (root instanceof List && first instanceof JSONPathSegmentIndex) {
-                ((List) root).set(((JSONPathSegmentIndex) first).index, emptyValue);
+                List list = (List) root;
+                int index = ((JSONPathSegmentIndex) first).indexForSet(list.size());
+                list.set(index, emptyValue);
             } else if (root != null) {
                 Class<?> parentObjectClass = root.getClass();
                 JSONReader.Context readerContext = getReaderContext();
