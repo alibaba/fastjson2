@@ -18,6 +18,7 @@ import java.lang.invoke.MethodType;
 import java.lang.reflect.*;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.math.RoundingMode;
 import java.time.*;
 import java.time.temporal.TemporalAccessor;
 import java.util.*;
@@ -640,6 +641,27 @@ public class JSONObject
         return value == null ? 0F : value;
     }
 
+    static long parseDecimalLong(String str) {
+        double value = Double.parseDouble(str);
+        long result = (long) value;
+        // Rounding can change truncation only if it lands on an integer boundary.
+        if (value != result || result == 0) {
+            return result;
+        }
+
+        // A plain decimal with at most 15 digits plus the dot cannot cross that boundary.
+        if (str.length() <= 16 && str.indexOf('e') < 0 && str.indexOf('E') < 0) {
+            return result;
+        }
+
+        try {
+            return new BigDecimal(str).setScale(0, RoundingMode.DOWN).longValueExact();
+        } catch (NumberFormatException | ArithmeticException ignored) {
+            // Preserve Java floating-point literals and saturation on overflow.
+            return result;
+        }
+    }
+
     /**
      * Returns the {@link Long} of the associated keys in this {@link JSONObject}.
      *
@@ -671,7 +693,7 @@ public class JSONObject
             }
 
             if (str.indexOf('.') != -1) {
-                return (long) Double.parseDouble(str);
+                return parseDecimalLong(str);
             }
 
             return Long.parseLong(str);
@@ -724,7 +746,7 @@ public class JSONObject
             }
 
             if (str.indexOf('.') != -1) {
-                return (long) Double.parseDouble(str);
+                return parseDecimalLong(str);
             }
 
             return Long.parseLong(str);
