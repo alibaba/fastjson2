@@ -55,8 +55,7 @@ final class ObjectWriterImplZonedDateTime
         JSONWriter.Context ctx = jsonWriter.context;
 
         if (formatUnixTime || (format == null && ctx.isDateFormatUnixTime())) {
-            long millis = zdt.toInstant().toEpochMilli();
-            jsonWriter.writeInt64(millis / 1000);
+            jsonWriter.writeInt64(zdt.toEpochSecond());
             return;
         }
 

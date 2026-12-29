@@ -50,7 +50,7 @@ final class ObjectWriterImplLocalTime
                     time
             );
             Instant instant = dateTime.atZone(ctx.getZoneId()).toInstant();
-            int seconds = (int) (instant.toEpochMilli() / 1000);
+            int seconds = (int) instant.getEpochSecond();
             jsonWriter.writeInt32(seconds);
             return;
         }

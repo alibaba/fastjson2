@@ -38,6 +38,8 @@ public class VO {
 }
 ```
 
+将 `Date` 字段写入 JSON 对象时，`@JSONField(format = "unixtime")` 输出该时刻所在的 Unix 秒。例如，`new Date(-1001L)` 落在从 `1969-12-31T23:59:58Z` 开始的那一秒，因此输出 `-2`。使用 `format = "millis"` 可以保留原始毫秒值 `-1001`。
+
 ### 1.3 序列化/反序列化时忽略字段
 可以通过JSONField.serialize配置该字段是否要序列化，通过JSONField.deserialize配置该字段是否需要反序列化。
 

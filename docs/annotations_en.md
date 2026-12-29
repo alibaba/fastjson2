@@ -40,6 +40,8 @@ public class VO {
 }
 ```
 
+When writing a `Date` field to a JSON object, `@JSONField(format = "unixtime")` writes the Unix second that contains the instant. For example, `new Date(-1001L)` falls in the second starting at `1969-12-31T23:59:58Z`, so it writes `-2`. Use `format = "millis"` to keep the original `-1001` milliseconds.
+
 ### 1.3 Ignore fields when serializing and deserializing
 
 You can configure whether the field needs to be serialized through JSONField.serialize, and whether the field needs to be deserialized through JSONField.deserialize.

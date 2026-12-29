@@ -290,7 +290,7 @@ public class JdbcSupport {
             JSONWriter.Context context = jsonWriter.context;
             if (formatUnixTime || context.isDateFormatUnixTime()) {
                 long millis = ((Date) object).getTime();
-                long seconds = millis / 1000;
+                long seconds = Math.floorDiv(millis, 1000L);
                 jsonWriter.writeInt64(seconds);
                 return;
             }
@@ -385,7 +385,7 @@ public class JdbcSupport {
 
             if (formatUnixTime || ctx.isDateFormatUnixTime()) {
                 long millis = date.getTime();
-                jsonWriter.writeInt64(millis / 1000L);
+                jsonWriter.writeInt64(Math.floorDiv(millis, 1000L));
                 return;
             }
 

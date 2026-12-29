@@ -35,10 +35,7 @@ final class ObjectWriterImplOffsetDateTime
         OffsetDateTime odt = (OffsetDateTime) object;
 
         if (formatUnixTime || (format == null && ctx.isDateFormatUnixTime())) {
-            long millis = odt
-                    .toInstant()
-                    .toEpochMilli();
-            jsonWriter.writeInt64(millis / 1000);
+            jsonWriter.writeInt64(odt.toEpochSecond());
             return;
         }
 
