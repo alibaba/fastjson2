@@ -397,7 +397,7 @@ public class JSONArray
             }
 
             if (str.indexOf('.') != -1) {
-                return (long) Double.parseDouble(str);
+                return JSONObject.parseDecimalLong(str);
             }
 
             return Long.parseLong(str);
@@ -438,7 +438,7 @@ public class JSONArray
             }
 
             if (str.indexOf('.') != -1) {
-                return (long) Double.parseDouble(str);
+                return JSONObject.parseDecimalLong(str);
             }
 
             return Long.parseLong(str);
