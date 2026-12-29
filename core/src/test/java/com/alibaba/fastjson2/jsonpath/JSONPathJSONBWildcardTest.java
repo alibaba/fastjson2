@@ -38,6 +38,12 @@ public class JSONPathJSONBWildcardTest {
     }
 
     @Test
+    public void nullRoot() {
+        assertExtraction("null", "$[*]");
+        assertExtraction("null", "$.*");
+    }
+
+    @Test
     public void nonArrayValue() {
         assertExtraction("{\"id\":1,\"name\":\"a\"}", "$.*");
         JSONPath jsonPath = JSONPath.of("$[*]");

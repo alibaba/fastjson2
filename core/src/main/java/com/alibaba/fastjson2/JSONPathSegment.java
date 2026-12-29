@@ -1166,6 +1166,11 @@ abstract class JSONPathSegment {
             }
 
             if (jsonReader.jsonb) {
+                if (jsonReader.nextIfNull()) {
+                    context.eval = true;
+                    return;
+                }
+
                 List<Object> values = new JSONArray();
                 if (jsonReader.nextIfMatch(BC_OBJECT)) {
                     while (!jsonReader.nextIfMatch(BC_OBJECT_END)) {
