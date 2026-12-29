@@ -608,23 +608,23 @@ final class JSONReaderUTF16
 
     @Override
     public final boolean nextIfNullOrEmptyString() {
-        final char first = this.ch;
+        char ch = this.ch;
         final int end = this.end;
         int offset = this.offset;
         char[] chars = this.chars;
-        if (first == 'n'
+        if (ch == 'n'
                 && offset + 2 < end
                 && chars[offset] == 'u'
                 && chars[offset + 1] == 'l'
                 && chars[offset + 2] == 'l'
         ) {
             offset += 3;
-        } else if (first == '"' || first == '\'') {
-            if (offset < end && chars[offset] == first) {
+        } else if (ch == '"' || ch == '\'') {
+            if (offset < end && chars[offset] == ch) {
                 offset++;
             } else if (offset + 4 < end
                     && IOUtils.isNULL(chars, offset)
-                    && chars[offset + 4] == first
+                    && chars[offset + 4] == ch
             ) {
                 offset += 5;
             } else {
@@ -634,10 +634,14 @@ final class JSONReaderUTF16
             return false;
         }
 
-        char ch = offset == end ? EOI : chars[offset++];
+        ch = offset == end ? EOI : chars[offset++];
 
         while (ch <= ' ' && ((1L << ch) & SPACE) != 0) {
             ch = offset == end ? EOI : chars[offset++];
+        }
+
+        if (ch == ':') {
+            return false;
         }
 
         if (comma = (ch == ',')) {
