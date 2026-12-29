@@ -267,9 +267,10 @@ final class JSONPathMulti
                     ((Map) parentObject).put(((JSONPathSegmentName) segment).name, emptyValue);
                 } else if (parentObject instanceof List && segment instanceof JSONPathSegmentIndex) {
                     List list = (List) parentObject;
-                    int index = ((JSONPathSegmentIndex) segment).index;
-                    if (index >= list.size()) {
-                        int delta = index - list.size();
+                    int listSize = list.size();
+                    int index = ((JSONPathSegmentIndex) segment).indexForSet(listSize);
+                    if (index >= listSize) {
+                        int delta = index - listSize;
                         for (int j = 0; j < delta; j++) {
                             list.add(null);
                         }

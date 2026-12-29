@@ -7,10 +7,35 @@ import com.alibaba.fastjson2.JSONPath;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @Tag("jsonpath")
 public class JSONPathSetTest1 {
+    @Test
+    public void setFieldInLastNullElement() {
+        List<Object> rows = new ArrayList<>(Arrays.asList(1, null));
+        JSONPath.set(rows, "$[-1].id", 7);
+        assertEquals(Arrays.asList(1, JSONObject.of("id", 7)), rows);
+    }
+
+    @Test
+    public void setNestedArrayAtNegativeIndex() {
+        List<Object> rows = Arrays.asList(null, 1);
+        JSONPath.set(JSONObject.of("rows", rows), "$.rows[-2][0]", 7);
+        assertEquals(Arrays.asList(JSONArray.of(7), 1), rows);
+    }
+
+    @Test
+    public void prependOutsideNegativeIndexRange() {
+        JSONArray rows = JSONArray.of(1);
+        JSONPath.set(rows, "$[-2].id", 7);
+        assertEquals(JSONArray.of(JSONObject.of("id", 7), 1), rows);
+    }
+
     @Test
     public void test() {
         JSONArray array = JSON.parseArray("[0,1,2,3]");

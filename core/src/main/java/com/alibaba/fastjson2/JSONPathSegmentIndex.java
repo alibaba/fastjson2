@@ -25,6 +25,11 @@ final class JSONPathSegmentIndex
         this.index = index;
     }
 
+    int indexForSet(int size) {
+        // JSONArray.set prepends when a negative index is out of range.
+        return index < 0 && index >= -size ? size + index : index;
+    }
+
     static JSONPathSegmentIndex of(int index) {
         if (index == 0) {
             return ZERO;
