@@ -726,7 +726,7 @@ public class ObjectWriterAdapter<T>
             Object fieldValue = fieldWriter.getFieldValue(object);
             String format = fieldWriter.format;
             Class fieldClass = fieldWriter.fieldClass;
-            if (format != null) {
+            if (format != null && fieldValue != null) {
                 if (fieldClass == Date.class) {
                     if ("millis".equals(format)) {
                         fieldValue = ((Date) fieldValue).getTime();
