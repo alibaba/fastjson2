@@ -101,6 +101,10 @@ public class FieldReaderObject<T>
     }
 
     public ObjectReader getObjectReader(JSONReader.Context context) {
+        if (initReader != null) {
+            return initReader;
+        }
+
         if (reader != null) {
             return reader;
         }
@@ -120,6 +124,28 @@ public class FieldReaderObject<T>
     }
 
     @Override
+    public ObjectReader getObjectReader(ObjectReaderProvider provider) {
+        if (initReader != null) {
+            return initReader;
+        }
+        if (reader == null && format != null) {
+            reader = createFormattedObjectReader(fieldType, fieldClass, format, locale);
+        }
+        return super.getObjectReader(provider);
+    }
+
+    private ObjectReader getValueReader(JSONReader jsonReader) {
+        if (jsonReader.jsonb && fieldClass == byte[].class && "base64".equals(format)) {
+            return initReader != null ? initReader : jsonReader.getContext().getObjectReader(fieldType);
+        }
+        if (initReader == null && fieldClass != null
+                && (Map.class.isAssignableFrom(fieldClass) || Collection.class.isAssignableFrom(fieldClass))) {
+            return jsonReader.getContext().getObjectReader(fieldType);
+        }
+        return getObjectReader(jsonReader);
+    }
+
+    @Override
     public void readFieldValue(JSONReader jsonReader, T object) {
         if (!fieldClassSerializable) {
             long contextFeatures = jsonReader.getContext().getFeatures();
@@ -131,17 +157,7 @@ public class FieldReaderObject<T>
             }
         }
 
-        ObjectReader objectReader;
-        if (this.initReader != null) {
-            objectReader = this.initReader;
-        } else {
-            ObjectReader formattedObjectReader = createFormattedObjectReader(fieldType, fieldClass, format, locale);
-            if (formattedObjectReader != null) {
-                objectReader = this.initReader = formattedObjectReader;
-            } else {
-                objectReader = this.initReader = jsonReader.getContext().getObjectReader(fieldType);
-            }
-        }
+        ObjectReader objectReader = getValueReader(jsonReader);
 
         if (jsonReader.isReference()) {
             String reference = jsonReader.readReference();
@@ -231,9 +247,7 @@ public class FieldReaderObject<T>
             }
         }
 
-        if (initReader == null) {
-            initReader = jsonReader.getContext().getObjectReader(fieldType);
-        }
+        ObjectReader objectReader = getValueReader(jsonReader);
 
         if (jsonReader.isReference()) {
             String reference = jsonReader.readReference();
@@ -245,7 +259,7 @@ public class FieldReaderObject<T>
             return;
         }
 
-        Object value = initReader.readJSONBObject(jsonReader, fieldType, fieldName, features);
+        Object value = objectReader.readJSONBObject(jsonReader, fieldType, fieldName, features);
         if (value == null
                 && (jsonReader.features(this.features) & JSONReader.Feature.ErrorOnNullForPrimitives.mask) != 0
                 && fieldClass.isPrimitive()
@@ -310,15 +324,12 @@ public class FieldReaderObject<T>
 
     @Override
     public Object readFieldValue(JSONReader jsonReader) {
-        if (initReader == null) {
-            initReader = getObjectReader(jsonReader);
-        }
-
+        ObjectReader objectReader = getObjectReader(jsonReader);
         Object object = jsonReader.jsonb
-                ? initReader.readJSONBObject(jsonReader, fieldType, fieldName, features)
-                : initReader.readObject(jsonReader, fieldType, fieldName, features);
+                ? objectReader.readJSONBObject(jsonReader, fieldType, fieldName, features)
+                : objectReader.readObject(jsonReader, fieldType, fieldName, features);
 
-        Function builder = initReader.getBuildFunction();
+        Function builder = objectReader.getBuildFunction();
         if (builder != null) {
             object = builder.apply(object);
         }
@@ -327,18 +338,15 @@ public class FieldReaderObject<T>
     }
 
     public void processExtra(JSONReader jsonReader, Object object) {
-        if (initReader == null) {
-            initReader = getObjectReader(jsonReader);
-        }
-
-        if (initReader instanceof ObjectReaderBean && field != null) {
+        ObjectReader objectReader = getObjectReader(jsonReader);
+        if (objectReader instanceof ObjectReaderBean && field != null) {
             String name = jsonReader.getFieldName();
-            FieldReader extraField = initReader.getFieldReader(name);
+            FieldReader extraField = objectReader.getFieldReader(name);
             if (extraField != null) {
                 try {
                     Object unwrappedFieldValue = field.get(object);
                     if (unwrappedFieldValue == null) {
-                        unwrappedFieldValue = initReader.createInstance(features);
+                        unwrappedFieldValue = objectReader.createInstance(features);
                         accept((T) object, unwrappedFieldValue);
                     }
                     extraField.readFieldValue(jsonReader, unwrappedFieldValue);
