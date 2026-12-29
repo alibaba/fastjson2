@@ -1,13 +1,10 @@
 package com.alibaba.fastjson2.util;
 
-import java.nio.charset.StandardCharsets;
-
 import static com.alibaba.fastjson2.JSONWriter.Feature.BrowserSecure;
 import static com.alibaba.fastjson2.JSONWriter.Feature.EscapeNoneAscii;
 import static com.alibaba.fastjson2.util.IOUtils.*;
 import static com.alibaba.fastjson2.util.IOUtils.hex4U;
-import static com.alibaba.fastjson2.util.JDKUtils.ARRAY_BYTE_BASE_OFFSET;
-import static com.alibaba.fastjson2.util.JDKUtils.UNSAFE;
+import static com.alibaba.fastjson2.util.JDKUtils.BIG_ENDIAN;
 
 public class StringUtils {
     protected static final long MASK_ESCAPE_NONE_ASCII = EscapeNoneAscii.mask;
@@ -364,58 +361,39 @@ public class StringUtils {
     }
 
     public static final class LATIN1 {
-        private static final short U2;
-        private static final int U4;
-        private static final short[] ESCAPED_CHARS;
+        // The unaligned prefix stores use native order. The short escapes use putShortLE.
+        private static final short U2 = BIG_ENDIAN ? (short) ('\\' << 8 | 'u') : (short) ('u' << 8 | '\\');
+        private static final int U4 = BIG_ENDIAN ? U2 << 16 | ZERO_ZERO_16 : ZERO_ZERO_16 << 16 | U2;
+        private static final short[] ESCAPED_CHARS = new short[128];
 
         static {
-            {
-                byte[] bytes = "\\u00".getBytes(StandardCharsets.UTF_8);
-                U2 = UNSAFE.getShort(bytes, ARRAY_BYTE_BASE_OFFSET);
-                U4 = UNSAFE.getInt(bytes, ARRAY_BYTE_BASE_OFFSET);
-            }
-            {
-                char slash = '\\';
-                short[] shorts = new short[128];
-                shorts['\\'] = (short) (slash | ('\\' << 8));
-                shorts['\n'] = (short) (slash | ('n' << 8));
-                shorts['\r'] = (short) (slash | ('r' << 8));
-                shorts['\f'] = (short) (slash | ('f' << 8));
-                shorts['\b'] = (short) (slash | ('b' << 8));
-                shorts['\t'] = (short) (slash | ('t' << 8));
-                ESCAPED_CHARS = shorts;
-            }
+            char slash = '\\';
+            ESCAPED_CHARS['\\'] = (short) (slash | ('\\' << 8));
+            ESCAPED_CHARS['\n'] = (short) (slash | ('n' << 8));
+            ESCAPED_CHARS['\r'] = (short) (slash | ('r' << 8));
+            ESCAPED_CHARS['\f'] = (short) (slash | ('f' << 8));
+            ESCAPED_CHARS['\b'] = (short) (slash | ('b' << 8));
+            ESCAPED_CHARS['\t'] = (short) (slash | ('t' << 8));
         }
     }
 
     public static final class UTF16 {
-        private static final int U2;
-        private static final long U4;
-        private static final int[] ESCAPED_CHARS;
+        // The unaligned UTF-16 stores write pairs of chars in native order.
+        private static final int U2 = escape('u');
+        private static final long U4 = BIG_ENDIAN ? (long) U2 << 32 | ZERO_ZERO_32 : (long) ZERO_ZERO_32 << 32 | U2;
+        private static final int[] ESCAPED_CHARS = new int[128];
 
         static {
-            {
-                char[] bytes = "\\u00".toCharArray();
-                U2 = UNSAFE.getInt(bytes, ARRAY_BYTE_BASE_OFFSET);
-                U4 = UNSAFE.getLong(bytes, ARRAY_BYTE_BASE_OFFSET);
-            }
-            {
-                char[] mapping = new char[]{
-                        '\\', '\\',
-                        '\n', 'n',
-                        '\r', 'r',
-                        '\f', 'f',
-                        '\b', 'b',
-                        '\t', 't'
-                };
-                char[] buf = {'\\', '\0'};
-                int[] shorts = new int[128];
-                for (int i = 0; i < mapping.length; i += 2) {
-                    buf[1] = mapping[i + 1];
-                    shorts[mapping[i]] = IOUtils.getIntUnaligned(buf, 0);
-                }
-                ESCAPED_CHARS = shorts;
-            }
+            ESCAPED_CHARS['\\'] = escape('\\');
+            ESCAPED_CHARS['\n'] = escape('n');
+            ESCAPED_CHARS['\r'] = escape('r');
+            ESCAPED_CHARS['\f'] = escape('f');
+            ESCAPED_CHARS['\b'] = escape('b');
+            ESCAPED_CHARS['\t'] = escape('t');
+        }
+
+        private static int escape(char c) {
+            return BIG_ENDIAN ? '\\' << 16 | c : c << 16 | '\\';
         }
     }
 }
