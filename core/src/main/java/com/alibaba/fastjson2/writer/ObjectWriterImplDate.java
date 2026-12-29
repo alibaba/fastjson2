@@ -82,7 +82,7 @@ final class ObjectWriterImplDate
         }
 
         if (formatUnixTime || (format == null && ctx.isDateFormatUnixTime())) {
-            jsonWriter.writeInt64(millis / 1000);
+            jsonWriter.writeInt64(Math.floorDiv(millis, 1000L));
             return;
         }
 

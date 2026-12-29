@@ -156,13 +156,12 @@ final class ObjectWriterImplInstant
             return;
         }
 
-        ZonedDateTime zdt = ZonedDateTime.ofInstant(instant, context.getZoneId());
-
         if (formatUnixTime || (format == null && context.isDateFormatUnixTime())) {
-            long millis = zdt.toInstant().toEpochMilli();
-            jsonWriter.writeInt64(millis / 1000);
+            jsonWriter.writeInt64(instant.getEpochSecond());
             return;
         }
+
+        ZonedDateTime zdt = ZonedDateTime.ofInstant(instant, context.getZoneId());
 
         if (formatMillis || (format == null && context.isDateFormatMillis())) {
             jsonWriter.writeInt64(zdt

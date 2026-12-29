@@ -46,10 +46,7 @@ final class ObjectWriterImplLocalDateTime
         LocalDateTime ldt = (LocalDateTime) object;
 
         if (formatUnixTime || (format == null && ctx.isDateFormatUnixTime())) {
-            long millis = ldt.atZone(ctx.getZoneId())
-                    .toInstant()
-                    .toEpochMilli();
-            jsonWriter.writeInt64(millis / 1000);
+            jsonWriter.writeInt64(ldt.atZone(ctx.getZoneId()).toEpochSecond());
             return;
         }
 
