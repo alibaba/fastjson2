@@ -32,6 +32,25 @@ abstract class JSONPathFilter
 
     abstract boolean apply(JSONPath.Context context, Object object);
 
+    @Override
+    public boolean contains(JSONPath.Context context) {
+        eval(context);
+        return isNotEmpty(context.value);
+    }
+
+    static boolean isNotEmpty(Object value) {
+        if (value == null) {
+            return false;
+        }
+        if (value instanceof Collection) {
+            return !((Collection<?>) value).isEmpty();
+        }
+        if (value instanceof Object[]) {
+            return ((Object[]) value).length > 0;
+        }
+        return true;
+    }
+
     enum Operator {
         EQ,
         NE,
@@ -529,6 +548,12 @@ abstract class JSONPathFilter
                 context.value = object;
             }
             context.eval = true;
+        }
+
+        @Override
+        public boolean contains(JSONPath.Context context) {
+            eval(context);
+            return isNotEmpty(context.value);
         }
     }
 
