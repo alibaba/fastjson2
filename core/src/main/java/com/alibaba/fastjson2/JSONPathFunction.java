@@ -250,38 +250,8 @@ final class JSONPathFunction
             return null;
         }
 
-        if (value instanceof Integer) {
-            int intValue = (Integer) value;
-            if (intValue < 0) {
-                return -intValue;
-            }
-            return value;
-        }
-
-        if (value instanceof Long) {
-            long longValue = (Long) value;
-            if (longValue < 0) {
-                return -longValue;
-            }
-            return value;
-        }
-
-        if (value instanceof Byte) {
-            byte byteValue = (Byte) value;
-            if (byteValue < 0) {
-                return (byte) -byteValue;
-            }
-
-            return value;
-        }
-
-        if (value instanceof Short) {
-            short shortValue = (Short) value;
-            if (shortValue < 0) {
-                return (short) -shortValue;
-            }
-
-            return value;
+        if (value instanceof Integer || value instanceof Long || value instanceof Byte || value instanceof Short) {
+            return ((Number) value).longValue() < 0 ? negative(value) : value;
         }
 
         if (value instanceof Double) {
