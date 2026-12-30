@@ -19,7 +19,6 @@
     </properties>
 
     <modules>
-<!--        <module>extension-jaxrs-jakarta</module>-->
         <module>extension-jaxrs-javax</module>
     </modules>
 
@@ -38,5 +37,17 @@
 
 
     </dependencies>
+
+    <profiles>
+        <profile>
+            <id>enable-jakarta-for-11+</id>
+            <activation>
+                <jdk>[11,)</jdk>
+            </activation>
+            <modules>
+                <module>extension-jaxrs-jakarta</module>
+            </modules>
+        </profile>
+    </profiles>
 
 </project>
