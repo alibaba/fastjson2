@@ -276,6 +276,10 @@ public class JSONPathTest7 {
         JSONPath jsonPath = JSONPath.of("$.abs()");
 
         assertNull(jsonPath.eval(null));
+        assertEquals(128, jsonPath.eval(Byte.MIN_VALUE));
+        assertEquals(32768, jsonPath.eval(Short.MIN_VALUE));
+        assertEquals(2147483648L, jsonPath.eval(Integer.MIN_VALUE));
+        assertEquals(new BigInteger("9223372036854775808"), jsonPath.eval(Long.MIN_VALUE));
         assertEquals(1, jsonPath.eval(-1));
         assertEquals(1L, jsonPath.eval(-1L));
         assertEquals((short) 1, jsonPath.eval((short) -1));
