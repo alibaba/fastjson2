@@ -38,6 +38,7 @@ $['store']['book'][0]['title']
 ```
 
 ### 1.1 Functions
+
 | Function      | Return Type     | Description      |
 |---------------|----------|------------------|
 | type          | string   | Returns the type of the object          |
@@ -55,6 +56,7 @@ $['store']['book'][0]['title']
 | index(x)      | int      | The parameter x can be a number or a string    |
 
 ### 1.2 Aggregate Functions
+
 | Function | Return Type   | Description   |
 |----------|--------|---------------|
 | min      |        |               |
@@ -64,6 +66,7 @@ $['store']['book'][0]['title']
 | avg      | double |               |
 
 ### 1.3 Filter Operators
+
 | Operator        | Description  |
 |-----------------|--------------|
 | =               | Equal          |
