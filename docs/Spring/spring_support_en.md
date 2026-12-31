@@ -83,6 +83,10 @@ experience for Web applications built with Spring MVC.
 
 ## 2. Configure FastJsonHttpMessageConverter
 
+If `FastJsonConfig.dateFormat` is `yyyy-MM-dd HH:mm:ss.SSS`, a `LocalDateTime` field annotated with
+`@JSONField(format = "yyyy-MM-dd HH:mm:ss")` can still read `"2025-01-25 01:29:30"`.
+Fields without a format annotation continue to use the configured default.
+
 ### 2.1 Spring MVC 7.0 and Above
 
 Starting from Spring MVC 7.0, the `configureMessageConverters(List<HttpMessageConverter<?>>)` method has been deprecated in favor of the new `HttpMessageConverters.ServerBuilder` approach.
