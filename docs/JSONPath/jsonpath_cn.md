@@ -38,6 +38,7 @@ $['store']['book'][0]['title']
 ```
 
 ### 1.1 函数
+
 | Function      | 返回类型     | Description      |
 |---------------|----------|------------------|
 | type          | string   | 返回对象的类型          |
@@ -55,6 +56,7 @@ $['store']['book'][0]['title']
 | index(x)      | int      | 其中参数x支持数值和字符串    |
 
 ### 1.2 聚合函数
+
 | Function | 返回类型   | Description   |
 |----------|--------|---------------|
 | min      |        |               |
@@ -64,6 +66,7 @@ $['store']['book'][0]['title']
 | avg      | double |               |
 
 ### 1.3 Filter Operators
+
 | Operator        | Description  |
 |-----------------|--------------|
 | =               | 相等           |
