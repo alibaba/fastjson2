@@ -166,6 +166,9 @@ public class FieldReaderList<T, V>
     @Override
     public Object readFieldValue(JSONReader jsonReader) {
         if (jsonReader.jsonb) {
+            if (jsonReader.getType() == JSONB.Constants.BC_TYPED_ANY) {
+                return getObjectReader(jsonReader).readJSONBObject(jsonReader, fieldType, fieldName, features);
+            }
             int entryCnt = jsonReader.startArray();
             if (entryCnt == -1) {
                 return null;
