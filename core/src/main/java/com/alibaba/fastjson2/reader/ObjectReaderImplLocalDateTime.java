@@ -2,6 +2,7 @@ package com.alibaba.fastjson2.reader;
 
 import com.alibaba.fastjson2.JSONReader;
 import com.alibaba.fastjson2.codec.DateTimeCodec;
+import com.alibaba.fastjson2.util.DateUtils;
 
 import java.lang.reflect.Type;
 import java.time.*;
@@ -60,8 +61,12 @@ class ObjectReaderImplLocalDateTime
             return null;
         }
 
-        if (format == null || yyyyMMdd8 || yyyyMMdd10 || yyyyMMddhhmmss19 || formatISO8601) {
+        if (format == null || yyyyMMdd8 || yyyyMMdd10 || formatISO8601) {
             return jsonReader.readLocalDateTime();
+        }
+
+        if (yyyyMMddhhmmss19) {
+            return readDateTime19(jsonReader, context);
         }
 
         String str = jsonReader.readString();
@@ -92,5 +97,36 @@ class ObjectReaderImplLocalDateTime
             );
         }
         return LocalDateTime.parse(str, formatter);
+    }
+
+    private static LocalDateTime readDateTime19(JSONReader jsonReader, JSONReader.Context context) {
+        if (context.getDateFormat() == null
+                || context.isFormatyyyyMMddhhmmss19()
+                || context.isFormatyyyyMMddhhmmssT19()) {
+            return jsonReader.readLocalDateTime();
+        }
+        return readDateTime19WithFormat(jsonReader, context);
+    }
+
+    private static LocalDateTime readDateTime19WithFormat(JSONReader jsonReader, JSONReader.Context context) {
+        DateTimeFormatter formatter = context.isFormatyyyyMMdd8() ? null : context.getDateFormatter();
+        if (formatter == null) {
+            return jsonReader.readLocalDateTime();
+        }
+
+        String str = jsonReader.readString();
+        if (str == null || str.isEmpty() || "null".equals(str)) {
+            return null;
+        }
+        if (str.length() == 19 && str.charAt(4) == '-' && str.charAt(10) == ' ') {
+            LocalDateTime value = DateUtils.parseLocalDateTime19(str, 0);
+            if (value != null) {
+                return value;
+            }
+        }
+
+        return context.isFormatHasHour()
+                ? LocalDateTime.parse(str, formatter)
+                : LocalDate.parse(str, formatter).atStartOfDay();
     }
 }

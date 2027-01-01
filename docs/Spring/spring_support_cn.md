@@ -82,6 +82,10 @@ symbolTable | JSONB.SymbolTable | JSONB序列化和反序列化的符号表，�
 
 ## 2. 配置FastJsonHttpMessageConverter
 
+当 `FastJsonConfig.dateFormat` 设为 `yyyy-MM-dd HH:mm:ss.SSS` 时，标注了
+`@JSONField(format = "yyyy-MM-dd HH:mm:ss")` 的 `LocalDateTime` 字段仍可读取 `"2025-01-25 01:29:30"`。
+未指定格式的字段继续使用配置的默认格式。
+
 ### 2.1 Spring MVC 7.0 及以上版本
 
 从 Spring MVC 7.0 开始，`configureMessageConverters(List<HttpMessageConverter<?>>)` 方法已被弃用，改为使用新的 `HttpMessageConverters.ServerBuilder` 方式进行配置。
