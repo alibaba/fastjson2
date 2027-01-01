@@ -371,6 +371,10 @@ public abstract class FieldReader<T>
                     }
                 }
             }
+            // a bridge method is the compiler-generated copy of the real setter and has an erased signature
+            if (this.method.isBridge() != o.method.isBridge()) {
+                return this.method.isBridge() ? 1 : -1;
+            }
 
             if (this.method.getParameterCount() == 1 && o.method.getParameterCount() == 1) {
                 Class<?> thisParamType = this.method.getParameterTypes()[0];
@@ -566,6 +570,13 @@ public abstract class FieldReader<T>
         Object typedFieldValue;
         if (fieldValue == null || fieldType == fieldValue.getClass() || fieldType == Object.class) {
             typedFieldValue = fieldValue;
+        } else if (fieldValue instanceof Collection
+                && ((Collection<?>) fieldValue).isEmpty()
+                && "com.alibaba.fastjson.JSONArray".equals(fieldValue.getClass().getName())
+                && provider.getObjectReader(fieldType) instanceof ObjectReaderBean
+        ) {
+            // fastjson 1.x leaves a bean field null when the value is an empty array
+            typedFieldValue = null;
         } else {
             if (fieldValue instanceof JSONObject) {
                 JSONReader.Feature[] toFeatures = (features & JSONReader.Feature.SupportSmartMatch.mask) != 0

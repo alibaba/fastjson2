@@ -40,8 +40,8 @@ class JSONPathSegmentName
 
         if (object instanceof Map) {
             Map map = (Map) object;
-            map.remove(name);
-            return context.eval = true;
+            context.eval = true;
+            return map.keySet().remove(name);
         }
 
         if (object instanceof Collection) {

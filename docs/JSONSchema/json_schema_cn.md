@@ -16,6 +16,9 @@ JSONSchemaBenchmark.networknt  thrpt    5   2.337 ± 0.007  ops/ms
 
 ## 2. 通过构造JSONSchema对象直接校验
 
+数值枚举成员按数值比较：`100.0` 可以匹配整数 `100` 或 `new BigDecimal("1E2")`。
+形似数字的字符串仍按字符串处理，因此 `"100"` 不会匹配数值成员。
+
 ```java
 @Test
 public void test() {
@@ -71,6 +74,10 @@ public static class Point {
 
 ## 3. 在JSONField上配置schema
 2.0.4版本后，可以在Annotation JSONField上配置schema校验输入的json数据
+
+当类型由 Java 字段提供时，`enum` 约束仍然生效。例如，`int status` 字段标注
+`@JSONField(schema = "{'enum':[1,2]}")` 后，只接受列出的值。显式声明 `type` 时，
+输入必须同时满足类型和枚举成员约束。
 
 ```java
 public static class Point1 {
@@ -142,6 +149,11 @@ public void test2() {
 
 # 5. 通过类型构造JSONSchema
 在后端和前端交互时，需要将java类型转换成JSONSchema返回给客户端。
+
+模式也可以通过 `JSONSchema.parseSchema(schema.toString())` 或
+`JSONSchema.of(schema.toJSONObject())` 导出后重新构造。这两种形式保留 `not`、`allOf`、
+`anyOf`、`oneOf`、`enum` 和 null 类型约束，也支持属性或数组元素中的嵌套组合。
+
 ```java
 @Test
 public void test() {
