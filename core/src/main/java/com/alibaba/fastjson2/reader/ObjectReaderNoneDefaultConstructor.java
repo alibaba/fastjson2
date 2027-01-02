@@ -100,6 +100,14 @@ public class ObjectReaderNoneDefaultConstructor<T>
         return creatorFunction.apply(values);
     }
 
+    private T createFromFieldValues(Map<Long, Object> values) {
+        // Field readers already resolved type variables. Casting again with the declared type loses those bindings.
+        if (creatorFunction instanceof ConstructorFunction) {
+            return ((ConstructorFunction<T>) creatorFunction).apply(values, true);
+        }
+        return createInstanceNoneDefaultConstructor(values);
+    }
+
     @Override
     public T readJSONBObject(JSONReader jsonReader, Type fieldType, Object fieldName, long features) {
         if (!serializable) {
@@ -191,7 +199,7 @@ public class ObjectReaderNoneDefaultConstructor<T>
                 = valueMap == null
                 ? Collections.emptyMap()
                 : valueMap;
-        T object = createInstanceNoneDefaultConstructor(args);
+        T object = createFromFieldValues(args);
         if (setterFieldReaders != null) {
             for (int i = 0; i < setterFieldReaders.length; i++) {
                 FieldReader fieldReader = setterFieldReaders[i];
@@ -244,7 +252,7 @@ public class ObjectReaderNoneDefaultConstructor<T>
         }
 
         jsonReader.nextIfComma();
-        return createInstanceNoneDefaultConstructor(
+        return createFromFieldValues(
                 valueMap == null
                         ? Collections.emptyMap()
                         : valueMap);
@@ -278,7 +286,7 @@ public class ObjectReaderNoneDefaultConstructor<T>
             }
 
             jsonReader.nextIfComma();
-            return createInstanceNoneDefaultConstructor(
+            return createFromFieldValues(
                     valueMap == null
                             ? Collections.emptyMap()
                             : valueMap);
@@ -406,7 +414,7 @@ public class ObjectReaderNoneDefaultConstructor<T>
         }
 
         Map<Long, Object> argsMap = valueMap == null ? Collections.emptyMap() : valueMap;
-        T object = creatorFunction.apply(argsMap);
+        T object = createFromFieldValues(argsMap);
 
         if (setterFieldReaders != null && valueMap != null) {
             for (int i = 0; i < setterFieldReaders.length; i++) {
@@ -453,7 +461,7 @@ public class ObjectReaderNoneDefaultConstructor<T>
 
         jsonReader.nextIfMatch('\n');
 
-        return createInstanceNoneDefaultConstructor(valueMap);
+        return createFromFieldValues(valueMap);
     }
 
     public T createInstance(Collection collection, long features) {

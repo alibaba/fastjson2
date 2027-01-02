@@ -101,6 +101,10 @@ final class ConstructorFunction<T>
 
     @Override
     public T apply(Map<Long, Object> values) {
+        return apply(values, false);
+    }
+
+    T apply(Map<Long, Object> values, boolean fromFieldReaders) {
         boolean containsAll = true;
         for (long hashCode : hashCodes) {
             if (!values.containsKey(hashCode)) {
@@ -187,7 +191,7 @@ final class ConstructorFunction<T>
                 if (arg != null) {
                     if (!paramClass.isInstance(arg)) {
                         arg = TypeUtils.cast(arg, paramClass);
-                    } else if (paramType instanceof ParameterizedType) {
+                    } else if (!fromFieldReaders && paramType instanceof ParameterizedType) {
                         arg = TypeUtils.cast(arg, paramType);
                     }
                     args[i] = arg;
@@ -214,7 +218,7 @@ final class ConstructorFunction<T>
                 } else {
                     if (!paramClass.isInstance(arg)) {
                         arg = TypeUtils.cast(arg, paramClass);
-                    } else if (paramType instanceof ParameterizedType) {
+                    } else if (!fromFieldReaders && paramType instanceof ParameterizedType) {
                         arg = TypeUtils.cast(arg, paramType);
                     }
                 }
