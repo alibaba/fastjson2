@@ -94,6 +94,9 @@ final class CSVWriterUTF8
                 && JDKUtils.STRING_VALUE != null
                 && JDKUtils.STRING_CODER.applyAsInt(value) == JDKUtils.LATIN1) {
             bytes = JDKUtils.STRING_VALUE.apply(value);
+            if (charset != StandardCharsets.ISO_8859_1 && !IOUtils.isASCII(bytes)) {
+                bytes = value.getBytes(charset);
+            }
         } else {
             bytes = value.getBytes(charset);
         }
