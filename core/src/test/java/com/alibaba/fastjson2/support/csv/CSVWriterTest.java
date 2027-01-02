@@ -20,6 +20,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Random;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -389,6 +390,15 @@ public class CSVWriterTest {
             csvWriter.writeString(",abc".getBytes());
             assertEquals("\",abc\"", csvWriter.toString());
         }
+    }
+
+    @Test
+    public void testWriteStringLatin1AsUTF8() throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (CSVWriter csvWriter = CSVWriter.of(out)) {
+            csvWriter.writeString("café");
+        }
+        assertArrayEquals("café".getBytes(StandardCharsets.UTF_8), out.toByteArray());
     }
 
     @Test
