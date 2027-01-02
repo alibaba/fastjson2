@@ -30,8 +30,12 @@ class JSONWriterUTF16
     static final long BYTE_VEC_64_SINGLE_QUOTE = 0x00270027_00270027L;
     static final long BYTE_VEC_64_DOUBLE_QUOTE = 0x00220022_00220022L;
 
-    static final long REF_0, REF_1;
-    static final int QUOTE2_COLON, QUOTE_COLON;
+    // {"$ref": packed as two groups of four UTF-16 code units in native order
+    static final long REF_0 = BIG_ENDIAN ? 0x007b_0022_0024_0072L : 0x0072_0024_0022_007bL;
+    static final long REF_1 = BIG_ENDIAN ? 0x0065_0066_0022_003aL : 0x003a_0022_0066_0065L;
+    static final int QUOTE2_COLON = BIG_ENDIAN ? '"' << 16 | ':' : ':' << 16 | '"';
+    static final int QUOTE_COLON = BIG_ENDIAN ? '\'' << 16 | ':' : ':' << 16 | '\'';
+
     static final int[] HEX256;
     static {
         int[] digits = new int[16 * 16];
@@ -52,14 +56,6 @@ class JSONWriterUTF16
         }
 
         HEX256 = digits;
-
-        // char[] chars = new char[] {'\"', ':'};
-        char[] chars = {'{', '"', '$', 'r', 'e', 'f', '"', ':'};
-        REF_0 = UNSAFE.getLong(chars, ARRAY_CHAR_BASE_OFFSET);
-        REF_1 = UNSAFE.getLong(chars, ARRAY_CHAR_BASE_OFFSET + 8);
-        QUOTE2_COLON = UNSAFE.getInt(chars, ARRAY_CHAR_BASE_OFFSET + 12);
-        chars[6] = '\'';
-        QUOTE_COLON = UNSAFE.getInt(chars, ARRAY_CHAR_BASE_OFFSET + 12);
     }
 
     protected char[] chars;

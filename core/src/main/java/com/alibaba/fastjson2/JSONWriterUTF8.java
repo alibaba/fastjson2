@@ -26,16 +26,10 @@ import static com.alibaba.fastjson2.util.TypeUtils.isInt64;
 
 final class JSONWriterUTF8
         extends JSONWriter {
-    static final long REF;
-    static final short QUOTE2_COLON, QUOTE_COLON;
-
-    static {
-        byte[] chars = {'{', '"', '$', 'r', 'e', 'f', '"', ':'};
-        REF = UNSAFE.getLong(chars, ARRAY_CHAR_BASE_OFFSET);
-        QUOTE2_COLON = UNSAFE.getShort(chars, ARRAY_CHAR_BASE_OFFSET + 6);
-        chars[6] = '\'';
-        QUOTE_COLON = UNSAFE.getShort(chars, ARRAY_CHAR_BASE_OFFSET + 6);
-    }
+    // {"$ref": packed in native byte order
+    static final long REF = BIG_ENDIAN ? 0x7b22_2472_6566_223aL : 0x3a22_6665_7224_227bL;
+    static final short QUOTE2_COLON = BIG_ENDIAN ? (short) ('"' << 8 | ':') : (short) (':' << 8 | '"');
+    static final short QUOTE_COLON = BIG_ENDIAN ? (short) ('\'' << 8 | ':') : (short) (':' << 8 | '\'');
 
     final CacheItem cacheItem;
     byte[] bytes;
