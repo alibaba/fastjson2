@@ -402,6 +402,15 @@ public class CSVWriterTest {
     }
 
     @Test
+    public void testWriteStringLatin1Output() throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (CSVWriter csvWriter = CSVWriter.of(out, StandardCharsets.ISO_8859_1)) {
+            csvWriter.writeString("café");
+        }
+        assertArrayEquals("café".getBytes(StandardCharsets.ISO_8859_1), out.toByteArray());
+    }
+
+    @Test
     public void testBoolean() throws Exception {
         try (CSVWriter csvWriter = CSVWriter.of(new StringWriter())) {
             csvWriter.writeBoolean(true);
