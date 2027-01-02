@@ -97,10 +97,6 @@ public abstract class CSVWriter
             return;
         }
 
-        if ((features & Feature.AlwaysQuoteStrings.mask) != 0) {
-            writeQuote();
-        }
-
         LocalDateTime ldt = instant.atZone(zoneId).toLocalDateTime();
         writeLocalDateTime(ldt);
     }
