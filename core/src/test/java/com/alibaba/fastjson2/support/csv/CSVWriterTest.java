@@ -431,6 +431,24 @@ public class CSVWriterTest {
     }
 
     @Test
+    public void testWriteInstantAlwaysQuoteStrings() throws Exception {
+        LocalDate date = LocalDate.of(2018, 7, 12);
+        LocalTime millisTime = LocalTime.of(11, 9, 10, 1000000);
+        LocalTime microsTime = LocalTime.of(11, 9, 10, 1000);
+        try (CSVWriter csvWriter = CSVWriter.of(new ByteArrayOutputStream(), CSVWriter.Feature.AlwaysQuoteStrings)) {
+            csvWriter.writeInstant(LocalDateTime.of(date, millisTime).atZone(DateUtils.DEFAULT_ZONE_ID).toInstant());
+            csvWriter.writeComma();
+            csvWriter.writeInstant(LocalDateTime.of(date, microsTime).atZone(DateUtils.DEFAULT_ZONE_ID).toInstant());
+            csvWriter.writeComma();
+            csvWriter.writeInt32(123);
+            assertEquals(
+                    "2018-07-12 11:09:10.001,2018-07-12 11:09:10.000001,123",
+                    csvWriter.toString()
+            );
+        }
+    }
+
+    @Test
     public void testWriteInstant1() throws Exception {
         try (CSVWriter csvWriter = CSVWriter.of(new StringWriter())) {
             csvWriter.writeLocalDateTime(LocalDateTime.of(2018, 7, 12, 11, 9, 10));
